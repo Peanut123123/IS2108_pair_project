@@ -1,0 +1,29 @@
+<html>
+    <head>
+        <title>Welcome to Online Bookstore</title>        
+    </head>
+    <body>
+
+        <div style="width: 100%;">
+
+            <div style="width: 100%; text-align: center; vertical-align: top;">
+                <h1>Welcome to stuff'd!</h1>
+            </div>            
+
+            <div style="width: 20%; float: left; vertical-align: top;">
+                <h2>Main Menu</h2>
+                <ul>
+                    <li><a href="{% url 'admin:index' %}">Admin Panel</a></li>
+                    <li><a href="{% url 'home' %}">Online Store</a></li>                        
+                </ul>
+            </div>
+
+            <div style="width: 80%; float: left; vertical-align: top;">
+                <h2>About stuff'd</h2>
+                <p>This is a simple online application built using Django.</p>
+                <p>You can manage orders via the Admin Panel, and customers can browse and purchase food in the Online Store.</p>
+            </div>
+
+        </div>
+    </body>
+</html>

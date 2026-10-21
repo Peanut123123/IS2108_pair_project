@@ -20,6 +20,7 @@ from django.urls import path, include
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('', include('storefront.urls')),
-    path('orders/', include('orders.urls')),
+    path('store/', include('storefront.urls')),
+    path('orders/', include('storefront.urls')),
+    path('', include('home.urls')),
 ]
