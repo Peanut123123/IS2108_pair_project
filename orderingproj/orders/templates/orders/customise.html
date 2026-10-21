@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>{{ dish.name }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body>
+    <main class="container my-4">
+        {% if dish %}
+        <h1>{{ dish.name }}</h1>
+        <p class="text-muted">${{ dish.price }}</p>
+
+        {% if error %}
+        <div class="alert alert-danger">{{ error }}</div>
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+            {% for group in dish.groups %}
+            <h5 class="mt-4">{{ group.name }}</h5>
+            <p class="text-muted">Pick up to {{ group.max }}</p>
+            {% for option in group.options %}
+            <div class="form-check">
+                <label class="form-check-label">
+                    <input class="form-check-input" type="checkbox" name="{{ group.name }}" value="{{ option }}">
+                    {{ option }}
+                </label>
+            </div>
+            {% endfor %}
+            {% endfor %}
+            <button type="submit" class="btn btn-primary mt-4">Add to cart</button>
+        </form>
+
+        <a href="{% url 'menu' %}" class="btn btn-link mt-2">Back to menu</a>
+        {% else %}
+        <p>Dish not found.</p>
+        {% endif %}
+    </main>
+</body>
+
+</html>
