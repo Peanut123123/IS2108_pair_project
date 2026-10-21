@@ -11,37 +11,22 @@
 <body>
     <main class="container my-4">
         <h1>Menu</h1>
+        <a href="{% url 'cart' %}" class="btn btn-outline-primary mb-3">View cart</a>
         <p class="text-muted">Estimated wait right now: ~15 min</p>
 
         <div class="row g-3">
+            {% for dish in dishes %}
             <div class="col-md-4">
                 <div class="card h-100">
                     <div class="card-body">
-                        <h5 class="card-title">Burrito</h5>
-                        <p class="card-text">$8.50 · ~12 min</p>
-                        <button class="btn btn-primary">Add to cart</button>
+                        <h5 class="card-title">{{ dish.name }}</h5>
+                        <p class="card-text">${{ dish.price }} · ~{{ dish.prep_time }} min</p>
+                        <a href="{% url 'customise' dish.id %}" class="btn btn-primary">Order</a>
                     </div>
                 </div>
             </div>
-            <div class="col-md-4">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <h5 class="card-title">Kebab</h5>
-                        <p class="card-text">$6.50 · ~5 min</p>
-                        <button class="btn btn-primary">Add to cart</button>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <h5 class = "card-title">Rice Bowl </h5>
-                        <p class = "card-text">$8.00 . ~8 min</p>
-                        <button class = "btn btn-primary">Add to cart</button>
-                    </div>
-                </div>
-            </div>
-        </div>       
+            {% endfor %}
+        </div>
     </main>
 </body>
 
