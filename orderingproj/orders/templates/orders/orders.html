@@ -10,6 +10,7 @@
 
 <body>
     <main class="container my-4">
+        {% include 'accounts/_nav.html' %}
         <h1>Menu</h1>
         <a href="{% url 'cart' %}" class="btn btn-outline-primary mb-3">View cart</a>
         <p class="text-muted">Estimated wait right now: ~15 min</p>

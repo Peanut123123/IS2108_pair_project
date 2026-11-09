@@ -1,0 +1,15 @@
+{% comment %}Account links. Include on any storefront page with {% include 'accounts/_nav.html' %}.{% endcomment %}
+<div class="d-flex justify-content-end align-items-center gap-2 mb-3">
+    {% if user.is_authenticated %}
+    <span>Hi, {% if user.customer %}{{ user.customer.nickname }}{% else %}{{ user.username }}{% endif %}</span>
+    <a href="{% url 'order_history' %}" class="btn btn-sm btn-outline-secondary">My orders</a>
+    <a href="{% url 'accounts:profile' %}" class="btn btn-sm btn-outline-secondary">Profile</a>
+    <form method="post" action="{% url 'accounts:logout' %}" class="m-0">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-outline-secondary">Log out</button>
+    </form>
+    {% else %}
+    <a href="{% url 'accounts:login' %}" class="btn btn-sm btn-outline-primary">Log in</a>
+    <a href="{% url 'accounts:register' %}" class="btn btn-sm btn-primary">Create account</a>
+    {% endif %}
+</div>
