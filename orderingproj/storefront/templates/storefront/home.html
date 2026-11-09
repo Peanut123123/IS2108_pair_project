@@ -15,7 +15,16 @@
             </div>
 
             <div style="width: 80%; margin: 0 auto;">
-                <a href="{% url 'menu' %}" style="display: inline-flex; align-items: center; justify-content: center; width: 120px; height: 50px; background: #222; color: #fff; text-decoration: none; font-size: 1.25rem; font-weight: bold; border-radius: 8px;">Order</a>
+                {% if user.is_authenticated %}
+                <p>Welcome back, {% if user.customer %}{{ user.customer.nickname }}{% else %}{{ user.username }}{% endif %}!</p>
+                <a href="{% url 'menu' %}" style="display: inline-flex; align-items: center; justify-content: center; width: 160px; height: 50px; text-decoration: none; font-size: 1.25rem; font-weight: bold; border-radius: 8px; background: #222; color: #fff;">Order</a>
+                {% else %}
+                <a href="{% url 'accounts:login' %}" style="display: inline-flex; align-items: center; justify-content: center; width: 160px; height: 50px; text-decoration: none; font-size: 1.25rem; font-weight: bold; border-radius: 8px; background: #222; color: #fff;">Log in</a>
+
+                <div style="margin-top: 40px;">
+                    <a href="{% url 'guest_start' %}" style="display: inline-flex; align-items: center; justify-content: center; width: 160px; height: 50px; text-decoration: none; font-size: 1.25rem; font-weight: bold; border-radius: 8px; background: #fff; color: #222; border: 2px solid #222;">Order as guest</a>
+                </div>
+                {% endif %}
             </div>
         </div>
     </body>

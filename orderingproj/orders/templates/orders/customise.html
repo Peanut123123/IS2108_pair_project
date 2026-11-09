@@ -10,8 +10,8 @@
 <body>
     <main class="container my-4">
         {% if dish %}
-        <h1>{{ dish.name }}</h1>
-        <p class="text-muted">${{ dish.price }}</p>
+        <h1>{% if editing %}Edit {{ dish.name }}{% else %}{{ dish.name }}{% endif %}</h1>
+        <p class="text-muted">${{ dish.price }}{% if editing %} · Quantity {{ quantity }} (change it in your cart){% endif %}</p>
 
         {% if error %}
         <div class="alert alert-danger">{{ error }}</div>
@@ -19,26 +19,54 @@
 
         <form method="post">
             {% csrf_token %}
-            {% for group in dish.groups %}
+            {% for group in groups %}
             <h5 class="mt-4">{{ group.name }}</h5>
             <p class="text-muted">Pick up to {{ group.max }}</p>
-            {% for option in group.options %}
-            <div class="form-check">
-                <label class="form-check-label">
-                    <input class="form-check-input" type="checkbox" name="{{ group.name }}" value="{{ option }}">
-                    {{ option }}
-                </label>
+            <div class="option-group" data-max="{{ group.max }}" data-name="{{ group.name }}">
+                {% for option in group.options %}
+                <div class="form-check">
+                    <label class="form-check-label">
+                        <input class="form-check-input" type="checkbox" name="{{ group.name }}" value="{{ option.value }}"{% if option.checked %} checked{% endif %}>
+                        {{ option.value }}
+                    </label>
+                </div>
+                {% endfor %}
+                <div class="limit-message alert alert-warning py-2 mt-2 d-none" role="alert"></div>
             </div>
             {% endfor %}
-            {% endfor %}
-            <button type="submit" class="btn btn-primary mt-4">Add to cart</button>
+            <button type="submit" class="btn btn-primary mt-4">{% if editing %}Save changes{% else %}Add to cart{% endif %}</button>
         </form>
 
+        {% if editing %}
+        <a href="{% url 'cart' %}" class="btn btn-link mt-2">Cancel and back to cart</a>
+        {% else %}
         <a href="{% url 'menu' %}" class="btn btn-link mt-2">Back to menu</a>
+        {% endif %}
         {% else %}
         <p>Dish not found.</p>
         {% endif %}
     </main>
+
+    <script>
+        // Stop the customer from ticking more options than a group allows.
+        // The server checks the limit again when the form is submitted.
+        document.querySelectorAll('.option-group').forEach(function (group) {
+            var max = parseInt(group.dataset.max, 10);
+            var message = group.querySelector('.limit-message');
+            group.addEventListener('change', function (event) {
+                var box = event.target;
+                var ticked = group.querySelectorAll('input[type="checkbox"]:checked').length;
+                if (box.checked && ticked > max) {
+                    box.checked = false;
+                    message.textContent = 'You can only pick up to ' + max + ' for ' + group.dataset.name
+                        + '. Untick one first to choose another.';
+                    message.classList.remove('d-none');
+                } else {
+                    message.classList.add('d-none');
+                }
+            });
+        });
+    </script>
 </body>
 
 </html>

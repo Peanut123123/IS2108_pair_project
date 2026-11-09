@@ -9,22 +9,57 @@
   <main class="container my-4">
     <h1>Your Cart</h1>
 
+    {% for message in messages %}
+      <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}">{{ message }}</div>
+    {% endfor %}
+
     {% if items %}
       <ul class="list-group mb-3">
         {% for item in items %}
-          <li class="list-group-item">
-            <div class="d-flex justify-content-between">
-              <strong>{{ item.name }}</strong>
-              <span>${{ item.price }}</span>
+          <li class="list-group-item{% if item.quantity == 0 %} list-group-item-warning{% endif %}">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <strong>{{ item.name }}</strong>
+                <span class="text-muted">(${{ item.price }} each)</span>
+                {% for c in item.choices %}
+                  <small class="text-muted d-block">{{ c.group }}: {{ c.picked|join:", " }}</small>
+                {% empty %}
+                  <small class="text-muted d-block">No options chosen</small>
+                {% endfor %}
+                <a href="{% url 'edit_cart_item' forloop.counter0 %}" class="btn btn-link btn-sm px-0">Edit</a>
+              </div>
+              <strong>${{ item.line_total }}</strong>
             </div>
-            {% for c in item.choices %}
-              <small class="text-muted d-block">{{ c.group }}: {{ c.picked|join:", " }}</small>
-            {% endfor %}
+
+            {% if item.quantity > 0 %}
+              <form method="post" action="{% url 'update_quantity' forloop.counter0 %}" class="d-flex align-items-center gap-2 mt-2">
+                {% csrf_token %}
+                <button type="submit" name="action" value="decrease" class="btn btn-outline-secondary btn-sm" aria-label="Decrease quantity">&minus;</button>
+                <span class="px-2">Qty {{ item.quantity }}</span>
+                <button type="submit" name="action" value="increase" class="btn btn-outline-secondary btn-sm" aria-label="Increase quantity"{% if item.quantity >= max_quantity %} disabled{% endif %}>+</button>
+              </form>
+            {% else %}
+              <div class="d-flex align-items-center flex-wrap gap-2 mt-2">
+                <span>Quantity is 0. Remove this item from your order?</span>
+                <form method="post" action="{% url 'remove_cart_item' forloop.counter0 %}" class="m-0">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-danger btn-sm">Remove item</button>
+                </form>
+                <form method="post" action="{% url 'update_quantity' forloop.counter0 %}" class="m-0">
+                  {% csrf_token %}
+                  <button type="submit" name="action" value="keep" class="btn btn-outline-secondary btn-sm">Keep it (qty 1)</button>
+                </form>
+              </div>
+            {% endif %}
           </li>
         {% endfor %}
       </ul>
       <h4>Total: ${{ total }}</h4>
-      <a href="{% url 'checkout' %}" class="btn btn-primary mt-3">Checkout</a>
+      {% if has_items_to_order %}
+        <a href="{% url 'checkout' %}" class="btn btn-primary mt-3">Checkout</a>
+      {% else %}
+        <button type="button" class="btn btn-primary mt-3" disabled>Checkout</button>
+      {% endif %}
     {% else %}
       <p>Your cart is empty.</p>
     {% endif %}
