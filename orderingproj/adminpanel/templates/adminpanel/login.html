@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html>
+<head><title>Staff Login</title></head>
+<body>
+  <h1>Staff Login</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit">Log in</button>
+  </form>
+</body>
+</html>
