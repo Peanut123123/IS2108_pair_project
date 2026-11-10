@@ -1,0 +1,26 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}My profile{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">My profile</h1>
+
+{% if customer %}
+<table class="table">
+    <tr><th>Nickname</th><td>{{ customer.nickname }}</td></tr>
+    <tr><th>Username</th><td>{{ user.username }}</td></tr>
+    <tr><th>Age</th><td>{{ customer.age }}</td></tr>
+    <tr><th>Employment status</th><td>{{ customer.get_employment_status_display }}</td></tr>
+    <tr><th>Member since</th><td>{{ customer.created_at|date:"j M Y" }}</td></tr>
+</table>
+{% else %}
+<p class="text-muted">This account has no customer profile.</p>
+{% endif %}
+
+<a href="{% url 'order_history' %}" class="btn btn-primary mb-3">My orders</a>
+
+<form method="post" action="{% url 'accounts:logout' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-outline-secondary">Log out</button>
+</form>
+{% endblock %}

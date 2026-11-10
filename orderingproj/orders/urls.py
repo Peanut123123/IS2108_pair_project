@@ -3,7 +3,15 @@ from . import views
 
 urlpatterns = [
     path('', views.menu, name='menu'),
+    path('guest/', views.guest_start, name='guest_start'),
     path('dish/<int:dish_id>/', views.customise, name='customise'),
     path('cart/', views.cart, name='cart'),
+    path('cart/<int:index>/edit/', views.edit_cart_item, name='edit_cart_item'),
+    path('cart/<int:index>/quantity/', views.update_quantity, name='update_quantity'),
+    path('cart/<int:index>/remove/', views.remove_cart_item, name='remove_cart_item'),
     path('checkout/', views.checkout, name='checkout'),
+    path('payment/', views.payment, name='payment'),
+    path('order/<int:order_id>/', views.order_confirmation, name='order_confirmation'),
+    path('history/', views.order_history, name='order_history'),
+    path('order/<int:order_id>/reorder/', views.reorder, name='reorder'),
 ]
