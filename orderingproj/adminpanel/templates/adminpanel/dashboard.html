@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html>
+<head><title>Admin Panel</title></head>
+<body>
+  <h1>Admin Panel</h1>
+  <p>Logged in as {{ request.user.username }}</p>
+  <form method="post" action="{% url 'adminpanel:logout' %}">
+    {% csrf_token %}
+    <button type="submit">Log out</button>
+  </form>
+</body>
+</html>
