@@ -25,4 +25,5 @@ urlpatterns = [
     path('accounts/', include('accounts.urls')),
     path('', include('home.urls')),
     path('staff/', include('adminpanel.urls')),
+    path('staff/menu/', include('menu.urls')),
 ]

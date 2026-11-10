@@ -4,6 +4,7 @@
 <body>
   <h1>Admin Panel</h1>
   <p>Logged in as {{ request.user.username }}</p>
+  <p><a href="{% url 'menu:dish_list' %}">Manage menu</a></p>
   <form method="post" action="{% url 'adminpanel:logout' %}">
     {% csrf_token %}
     <button type="submit">Log out</button>
