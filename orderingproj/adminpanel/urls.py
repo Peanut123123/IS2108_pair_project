@@ -8,4 +8,6 @@ urlpatterns = [
     path('login/', views.StaffLoginView.as_view(), name='login'),
     path('logout/', views.StaffLogoutView.as_view(), name='logout'),
     path('', views.dashboard, name='dashboard'),
+    path('queue/', views.order_queue, name='queue'),
+    path('queue/<int:pk>/advance/', views.advance_order, name='advance_order'),
 ]
