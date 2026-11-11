@@ -12,6 +12,7 @@ class Dish(models.Model):
     description = models.TextField(blank=True)
     category = models.CharField(max_length=10, choices=CATEGORY_CHOICES, default=MAIN)
     base_price = models.DecimalField(max_digits=6, decimal_places=2, validators=[MinValueValidator(0)])
+    prep_time_minutes = models.PositiveSmallIntegerField(default=10, validators=[MinValueValidator(1)])
     is_available = models.BooleanField(default=True)
 
     class Meta:

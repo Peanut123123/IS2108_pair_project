@@ -24,9 +24,17 @@ class MenuStaffTests(TestCase):
         self.client.force_login(self.staff)
         self.client.post(reverse("menu:dish_create"), {
             "name": "Kebab", "description": "", "category": "main",
-            "base_price": "8.00", "is_available": "on",
+            "base_price": "8.00", "prep_time_minutes": "5", "is_available": "on",
         })
         self.assertTrue(Dish.objects.filter(name="Kebab").exists())
+
+    def test_prep_time_must_be_at_least_one(self):
+        self.client.force_login(self.staff)
+        self.client.post(reverse("menu:dish_create"), {
+            "name": "Soup", "description": "", "category": "side",
+            "base_price": "3.00", "prep_time_minutes": "0", "is_available": "on",
+        })
+        self.assertFalse(Dish.objects.filter(name="Soup").exists())
 
     def test_toggle_marks_sold_out(self):
         self.client.force_login(self.staff)
