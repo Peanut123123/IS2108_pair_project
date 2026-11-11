@@ -1,6 +1,7 @@
 from django.test import TestCase
 from django.urls import reverse
 from django.contrib.auth import get_user_model
+from orders.models import Order
 
 # Create your tests here.
 class StaffAccessTests(TestCase):
@@ -26,3 +27,45 @@ class StaffAccessTests(TestCase):
     def test_staff_can_log_in_and_view_dashboard(self):
         r = self.client.post(reverse("adminpanel:login"), {"username": "staff1", "password": "Staff#2026"})
         self.assertRedirects(r, reverse("adminpanel:dashboard"))
+
+class OrderQueueTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.staff = User.objects.create_user("staff1", password="Staff#2026", is_staff=True)
+        self.customer = User.objects.create_user("cust1", password="Cust#2026")
+        self.order = Order.objects.create(total="8.50", estimated_wait_minutes=10)
+
+    def test_customer_blocked(self):
+        self.client.force_login(self.customer)
+        self.assertEqual(self.client.get(reverse("adminpanel:queue")).status_code, 302)
+        r = self.client.post(reverse("adminpanel:advance_order", args=[self.order.pk]))
+        self.assertEqual(r.status_code, 302)
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.status, "received")
+
+    def test_collected_orders_not_in_queue(self):
+        Order.objects.create(total="5.00", estimated_wait_minutes=5, status="collected")
+        self.client.force_login(self.staff)
+        r = self.client.get(reverse("adminpanel:queue"))
+        self.assertEqual(len(r.context["orders"]), 1)
+
+    def test_advance_walks_through_statuses(self):
+        self.client.force_login(self.staff)
+        url = reverse("adminpanel:advance_order", args=[self.order.pk])
+        for expected in ["preparing", "ready", "collected"]:
+            self.client.post(url)
+            self.order.refresh_from_db()
+            self.assertEqual(self.order.status, expected)
+
+    def test_collected_order_stays_collected(self):
+        self.order.status = "collected"
+        self.order.save()
+        self.client.force_login(self.staff)
+        self.client.post(reverse("adminpanel:advance_order", args=[self.order.pk]))
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.status, "collected")
+
+    def test_advance_rejects_get(self):
+        self.client.force_login(self.staff)
+        r = self.client.get(reverse("adminpanel:advance_order", args=[self.order.pk]))
+        self.assertEqual(r.status_code, 405)
