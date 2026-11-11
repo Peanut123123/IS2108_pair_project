@@ -19,6 +19,7 @@
           {% csrf_token %}
           <button type="submit">{% if dish.is_available %}Mark sold out{% else %}Mark available{% endif %}</button>
         </form>
+        <a href="{% url 'menu:dish_options' dish.pk %}">Options</a>
         <a href="{% url 'menu:dish_delete' dish.pk %}">Delete</a>
       </td>
     </tr>
