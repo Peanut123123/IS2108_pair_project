@@ -6,7 +6,7 @@ from .forms import StaffLoginForm
 
 # Create your views here.
 staff_required = user_passes_test(
-    lambda u: u.is_staff and u.is_staff,
+    lambda u: u.is_staff,
     login_url='adminpanel:login',
 )
 
