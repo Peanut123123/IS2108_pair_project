@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html>
+<head><title>Delete dish</title></head>
+<body>
+  <h1>Delete {{ object.name }}?</h1>
+  <form method="post">
+    {% csrf_token %}
+    <button type="submit">Yes, delete</button>
+    <a href="{% url 'menu:dish_list' %}">Cancel</a>
+  </form>
+</body>
+</html>
