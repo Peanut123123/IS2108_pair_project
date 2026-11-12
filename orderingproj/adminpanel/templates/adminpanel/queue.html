@@ -13,6 +13,13 @@
       {% if order.customer %}{{ order.customer.nickname }}{% else %}Guest {{ order.guest_contact }}{% endif %}
       | Placed {{ order.placed_at|time:"H:i" }}
     </p>
+    {% if order.pickup_time %}
+    <p>
+      Start {{ order.kitchen_start_at|time:"H:i" }}
+      · Pickup {{ order.pickup_time|time:"H:i" }}
+      · {% if order.pickup_asap %}ASAP{% else %}Scheduled{% endif %}
+    </p>
+    {% endif %}
     <ul>
       {% for item in order.items.all %}
         <li>
