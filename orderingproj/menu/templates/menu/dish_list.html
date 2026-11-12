@@ -21,6 +21,7 @@
         </form>
         <a href="{% url 'menu:dish_options' dish.pk %}">Options</a>
         <a href="{% url 'menu:dish_delete' dish.pk %}">Delete</a>
+        <a href="{% url 'inventory:dish_recipe' dish.pk %}">Ingredients</a>
       </td>
     </tr>
     {% empty %}

@@ -67,3 +67,13 @@ def restore_stock(order):
             ingredient_id=movement.ingredient_id, change=give_back,
             reason=StockMovement.RESTORE, order_id=order.pk,
         )
+
+@transaction.atomic
+def restock(ingredient, quantity):
+    """Add stock and record it in the ledger."""
+    Ingredient.objects.filter(pk=ingredient.pk).update(
+        stock_quantity=F('stock_quantity') + quantity
+    )
+    StockMovement.objects.create(
+        ingredient=ingredient, change=quantity, reason=StockMovement.RESTOCK,
+    )
