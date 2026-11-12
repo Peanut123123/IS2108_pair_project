@@ -2,7 +2,20 @@ from django.test import TestCase
 from django.urls import reverse
 from django.contrib.auth import get_user_model
 
+from unittest.mock import patch
+
+from orders.models import Order, OrderItem
+from . import ml
+
 from .models import Dish, Option, OptionGroup
+
+FAKE_RULES = [
+    {"antecedents": ("Kebab",), "consequent": "Fries", "support": 0.26, "confidence": 0.67, "lift": 1.9},
+    {"antecedents": ("Kebab",), "consequent": "Bottled Water", "support": 0.10, "confidence": 0.40, "lift": 1.3},
+    {"antecedents": ("Kebab",), "consequent": "Nachos", "support": 0.08, "confidence": 0.35, "lift": 1.2},
+    {"antecedents": ("Kebab",), "consequent": "Iced Lemon Tea", "support": 0.07, "confidence": 0.33, "lift": 1.15},
+]
+
 # Create your tests here.
 class MenuStaffTests(TestCase):
     def setUp(self):
@@ -97,3 +110,56 @@ class OptionPagesTests(TestCase):
         self.client.post(reverse("menu:option_toggle", args=[option.pk]))
         option.refresh_from_db()
         self.assertFalse(option.is_available)
+
+class SuggestAddonsTests(TestCase):
+    def setUp(self):
+        for name, category in [
+            ("Burrito", "main"), ("Kebab", "main"),
+            ("Fries", "side"), ("Nachos", "side"),
+            ("Iced Lemon Tea", "drink"), ("Bottled Water", "drink"),
+        ]:
+            Dish.objects.create(name=name, category=category, base_price="3.00")
+
+    @patch("menu.ml.load_rules", return_value=FAKE_RULES)
+    def test_returns_at_most_limit_best_lift_first(self, _):
+        self.assertEqual(len(ml.suggest_addons(["Kebab"], limit=2)), 2)
+        result = ml.suggest_addons(["Kebab"])
+        self.assertEqual(len(result), 3)
+        self.assertEqual(result[0], "Fries")
+
+    @patch("menu.ml.load_rules", return_value=FAKE_RULES)
+    def test_never_suggests_items_already_in_cart(self, _):
+        result = ml.suggest_addons(["Kebab", "Fries"])
+        self.assertNotIn("Fries", result)
+        self.assertNotIn("Kebab", result)
+
+    @patch("menu.ml.load_rules", return_value=FAKE_RULES)
+    def test_never_suggests_sold_out_items(self, _):
+        Dish.objects.filter(name="Fries").update(is_available=False)
+        self.assertNotIn("Fries", ml.suggest_addons(["Kebab"]))
+
+    @patch("menu.ml.load_rules", return_value=None)
+    def test_falls_back_to_best_sellers_when_rules_missing(self, _):
+        order = Order.objects.create(total="20.00", estimated_wait_minutes=10)
+        nachos = Dish.objects.get(name="Nachos")
+        fries = Dish.objects.get(name="Fries")
+        OrderItem.objects.create(order=order, dish_id=nachos.pk, dish_name="Nachos", price_at_order="3.00", quantity=5)
+        OrderItem.objects.create(order=order, dish_id=fries.pk, dish_name="Fries", price_at_order="3.00", quantity=2)
+        result = ml.suggest_addons(["Kebab"])
+        self.assertEqual(result[0], "Nachos")
+        self.assertEqual(result[1], "Fries")
+
+    @patch("menu.ml.load_rules", return_value=FAKE_RULES)
+    def test_falls_back_when_no_rule_matches_the_cart(self, _):
+        result = ml.suggest_addons(["Burrito"])      # the fake rules only cover Kebab
+        self.assertTrue(len(result) > 0)
+        self.assertTrue(set(result) <= {"Fries", "Nachos", "Iced Lemon Tea", "Bottled Water"})
+
+    @patch("menu.ml.load_rules", side_effect=RuntimeError("boom"))
+    def test_never_raises(self, _):
+        self.assertEqual(ml.suggest_addons(["Kebab"]), [])
+
+    def test_real_rules_file_loads(self):
+        rules = ml.load_rules()
+        self.assertTrue(len(rules) > 0)
+        self.assertIn("antecedents", rules[0])
