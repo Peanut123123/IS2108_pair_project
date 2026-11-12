@@ -1,3 +1,6 @@
+from datetime import timedelta
+from django.utils import timezone
+
 from django.test import TestCase
 from django.urls import reverse
 from django.contrib.auth import get_user_model
@@ -47,7 +50,8 @@ class OrderQueueTests(TestCase):
         Order.objects.create(total="5.00", estimated_wait_minutes=5, status="collected")
         self.client.force_login(self.staff)
         r = self.client.get(reverse("adminpanel:queue"))
-        self.assertEqual(len(r.context["orders"]), 1)
+        total = len(r.context["now_orders"]) + len(r.context["upcoming_orders"])
+        self.assertEqual(total, 1)
 
     def test_advance_walks_through_statuses(self):
         self.client.force_login(self.staff)
@@ -69,3 +73,45 @@ class OrderQueueTests(TestCase):
         self.client.force_login(self.staff)
         r = self.client.get(reverse("adminpanel:advance_order", args=[self.order.pk]))
         self.assertEqual(r.status_code, 405)
+
+    def test_future_kitchen_start_goes_to_upcoming(self):
+        Order.objects.create(total="5.00", estimated_wait_minutes=5,
+                            kitchen_start_at=timezone.now() + timedelta(minutes=30))
+        self.client.force_login(self.staff)
+        r = self.client.get(reverse("adminpanel:queue"))
+        self.assertEqual(len(r.context["upcoming_orders"]), 1)
+        self.assertEqual(len(r.context["now_orders"]), 1)
+
+    def test_past_kitchen_start_goes_to_now(self):
+        Order.objects.create(total="5.00", estimated_wait_minutes=5,
+                            kitchen_start_at=timezone.now() - timedelta(minutes=10))
+        self.client.force_login(self.staff)
+        r = self.client.get(reverse("adminpanel:queue"))
+        self.assertEqual(len(r.context["now_orders"]), 2)
+        self.assertEqual(len(r.context["upcoming_orders"]), 0)
+
+    def test_overdue_unready_order_is_late(self):
+        self.order.pickup_time = timezone.now() - timedelta(minutes=5)
+        self.order.save()
+        self.client.force_login(self.staff)
+        r = self.client.get(reverse("adminpanel:queue"))
+        self.assertTrue(r.context["now_orders"][0].is_late)
+
+    def test_overdue_ready_order_is_not_late(self):
+        self.order.pickup_time = timezone.now() - timedelta(minutes=5)
+        self.order.status = "ready"
+        self.order.save()
+        self.client.force_login(self.staff)
+        r = self.client.get(reverse("adminpanel:queue"))
+        self.assertFalse(r.context["now_orders"][0].is_late)
+
+    def test_actual_ready_at_set_when_marked_ready(self):
+        self.client.force_login(self.staff)
+        url = reverse("adminpanel:advance_order", args=[self.order.pk])
+        self.client.post(url)
+        self.order.refresh_from_db()
+        self.assertIsNone(self.order.actual_ready_at)
+        self.client.post(url)
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.status, "ready")
+        self.assertIsNotNone(self.order.actual_ready_at)
