@@ -33,7 +33,7 @@ NEXT_STATUS = {
 NEXT_LABEL = {
     "received": "Start preparing",
     "preparing": "Mark ready",
-    "ready": "Mark completed",
+    "ready": "Mark collected",
 }
 
 @staff_required
