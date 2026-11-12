@@ -1,3 +1,5 @@
+from django.utils import timezone
+
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import user_passes_test
 from django.views.decorators.http import require_POST
@@ -42,9 +44,21 @@ def order_queue(request):
         Order.objects.filter(status__in=Order.CURRENT_STATUSES)
         .prefetch_related("items__choices")
     )
+    now = timezone.now()
+    now_orders = []
+    upcoming_orders = []
     for order in orders:
         order.next_label = NEXT_LABEL.get(order.status)
-    return render(request, "adminpanel/queue.html", {"orders": orders})
+        order.is_late = (
+                order.pickup_time is not None
+                and order.pickup_time < now
+                and order.status != "ready"
+        )
+        if order.kitchen_start_at is not None and order.kitchen_start_at > now:
+            upcoming_orders.append(order)
+        else:
+            now_orders.append(order)
+    return render(request, "adminpanel/queue.html", {"now_orders": now_orders, "upcoming_orders": upcoming_orders})
 
 @staff_required
 @require_POST
