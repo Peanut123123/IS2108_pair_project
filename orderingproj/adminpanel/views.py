@@ -89,3 +89,11 @@ def customer_detail(request, pk):
     customer = get_object_or_404(Customer.objects.select_related("user"), pk=pk)
     orders = customer.orders.order_by("-placed_at")
     return render(request, "adminpanel/customer_detail.html", {"customer": customer, "orders": orders})
+
+@staff_required
+@require_POST
+def customer_toggle_active(request, pk):
+    customer = get_object_or_404(Customer.objects.select_related("user"), pk=pk)
+    customer.user.is_active = not customer.user.is_active
+    customer.user.save(update_fields=["is_active"])
+    return redirect("adminpanel:customer_detail", pk=customer.pk)

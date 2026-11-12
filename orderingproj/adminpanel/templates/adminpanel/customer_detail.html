@@ -8,6 +8,13 @@
   <p>Age: {{ customer.age }}</p>
   <p>Employment: {{ customer.get_employment_status_display }}</p>
   <p>Joined: {{ customer.created_at|date:"d M Y" }}</p>
+  <p>Status: {% if customer.user.is_active %}Active{% else %}Deactivated{% endif %}</p>
+  <form method="post" action="{% url 'adminpanel:customer_toggle_active' customer.pk %}">
+    {% csrf_token %}
+    <button type="submit">
+      {% if customer.user.is_active %}Deactivate account{% else %}Reactivate account{% endif %}
+    </button>
+  </form>
 
   <h2>Order history</h2>
   <table border="1" cellpadding="6">

@@ -155,3 +155,32 @@ class CustomerRecordTests(TestCase):
         r = self.client.get(reverse("adminpanel:customer_detail", args=[self.alice.pk]))
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, "9.50")
+
+    def test_staff_can_deactivate_and_reactivate(self):
+        self.client.force_login(self.staff)
+        url = reverse("adminpanel:customer_toggle_active", args=[self.alice.pk])
+        r = self.client.post(url)
+        self.assertRedirects(r, reverse("adminpanel:customer_detail", args=[self.alice.pk]))
+        self.alice.user.refresh_from_db()
+        self.assertFalse(self.alice.user.is_active)
+        self.client.post(url)
+        self.alice.user.refresh_from_db()
+        self.assertTrue(self.alice.user.is_active)
+
+    def test_deactivated_customer_cannot_log_in(self):
+        self.client.force_login(self.staff)
+        self.client.post(reverse("adminpanel:customer_toggle_active", args=[self.alice.pk]))
+        self.client.logout()
+        self.assertFalse(self.client.login(username="alice", password="Alice#2026"))
+
+    def test_toggle_rejects_get(self):
+        self.client.force_login(self.staff)
+        r = self.client.get(reverse("adminpanel:customer_toggle_active", args=[self.alice.pk]))
+        self.assertEqual(r.status_code, 405)
+
+    def test_non_staff_cannot_toggle(self):
+        self.client.force_login(self.shopper)
+        r = self.client.post(reverse("adminpanel:customer_toggle_active", args=[self.alice.pk]))
+        self.assertEqual(r.status_code, 302)
+        self.alice.user.refresh_from_db()
+        self.assertTrue(self.alice.user.is_active)

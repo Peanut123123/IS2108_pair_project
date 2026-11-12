@@ -12,4 +12,5 @@ urlpatterns = [
     path('queue/<int:pk>/advance/', views.advance_order, name='advance_order'),
     path("customers/", views.customer_list, name="customer_list"),
     path("customers/<int:pk>/", views.customer_detail, name="customer_detail"),
+    path("customers/<int:pk>/toggle-active/", views.customer_toggle_active, name="customer_toggle_active"),
 ]

@@ -13,7 +13,7 @@
   <table border="1" cellpadding="6">
     <tr>
       <th>Nickname</th><th>Username</th><th>Age</th>
-      <th>Employment</th><th>Joined</th><th>Orders</th><th></th>
+      <th>Employment</th><th>Joined</th><th>Orders</th><th>Active</th><th></th>
     </tr>
     {% for c in customers %}
       <tr>
@@ -23,10 +23,11 @@
         <td>{{ c.get_employment_status_display }}</td>
         <td>{{ c.created_at|date:"d M Y" }}</td>
         <td>{{ c.order_count }}</td>
+        <td>{% if c.user.is_active %}Yes{% else %}No{% endif %}</td>
         <td><a href="{% url 'adminpanel:customer_detail' c.pk %}">View</a></td>
       </tr>
     {% empty %}
-      <tr><td colspan="7">No customers found.</td></tr>
+      <tr><td colspan="8">No customers found.</td></tr>
     {% endfor %}
   </table>
 </body>
