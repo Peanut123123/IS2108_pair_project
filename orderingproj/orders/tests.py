@@ -8,11 +8,15 @@ from django.urls import reverse
 
 from accounts.models import Customer
 from . import ml
+from menu.models import Dish, Option
+
 from .models import Order
 
 
 class EditCartTests(TestCase):
     """SF-04: change quantity, edit options, remove at quantity 0."""
+
+    fixtures = ["menu"]
 
     def add_burrito(self, **choices):
         data = {'Wrap': 'Flour', 'Protein': 'Chicken', **choices}
@@ -68,8 +72,10 @@ class EditCartTests(TestCase):
     def test_edit_page_shows_current_choices_ticked(self):
         self.add_burrito()
         response = self.client.get(reverse('edit_cart_item', args=[0]))
-        self.assertContains(response, 'value="Flour" checked')
-        self.assertContains(response, 'value="Chicken" checked')
+        flour = Option.objects.get(group__dish_id=1, group__name='Wrap', name='Flour')
+        chicken = Option.objects.get(group__dish_id=1, group__name='Protein', name='Chicken')
+        self.assertContains(response, f'name="opt-{flour.pk}" value="1"')
+        self.assertContains(response, f'name="opt-{chicken.pk}" value="1"')
         self.assertContains(response, 'Save changes')
 
     def test_edit_saves_new_choices_and_keeps_quantity(self):
@@ -80,22 +86,21 @@ class EditCartTests(TestCase):
         item = self.cart()[0]
         self.assertEqual(item['quantity'], 2)
         self.assertEqual(item['choices'], [
-            {'group': 'Wrap', 'picked': ['Wholewheat']},
-            {'group': 'Protein', 'picked': ['Beef']},
-            {'group': 'Sauce', 'picked': ['Garlic', 'Chilli']},
+            {'group': 'Wrap', 'options': [{'name': 'Wholewheat', 'qty': 1}], 'label': 'Wholewheat'},
+            {'group': 'Protein', 'options': [{'name': 'Beef', 'qty': 1}], 'label': 'Beef'},
+            {'group': 'Sauce', 'options': [{'name': 'Garlic', 'qty': 1}, {'name': 'Chilli', 'qty': 1}], 'label': 'Garlic, Chilli'},
         ])
 
-    def test_edit_respects_pick_limit(self):
+    def test_edit_still_requires_the_required_groups(self):
         self.add_burrito()
-        response = self.client.post(reverse('edit_cart_item', args=[0]),
-                                    {'Wrap': ['Flour', 'Wholewheat']})
-        self.assertContains(response, 'You can only pick up to 1 for Wrap.')
-        self.assertEqual(self.cart()[0]['choices'][0]['picked'], ['Flour'])
+        response = self.client.post(reverse('edit_cart_item', args=[0]), {'Wrap': 'Wholewheat'})
+        self.assertContains(response, 'Please choose at least 1 for Protein.')
+        self.assertEqual(self.cart()[0]['choices'][0]['label'], 'Flour')   # unchanged
 
     def test_checkout_leaves_out_zero_quantity_items(self):
         self.client.post(reverse('guest_start'), {'phone': '91234567'})
         self.add_burrito()
-        self.client.post(reverse('customise', args=[2]), {'Bread': 'Pita'})
+        self.client.post(reverse('customise', args=[2]), {'Bread': 'Pita', 'Meat': 'Chicken'})
         self.client.post(reverse('update_quantity', args=[0]), {'action': 'decrease'})
         response = self.client.get(reverse('checkout'))
         self.assertEqual([i['name'] for i in response.context['items']], ['Kebab'])
@@ -110,6 +115,8 @@ class EditCartTests(TestCase):
 class CheckoutPaymentTests(TestCase):
     """SF-08 / SF-09: checkout, simulated payment, saved order, confirmation."""
 
+    fixtures = ["menu"]
+
     def setUp(self):
         # Most tests order as a guest, which needs a mobile number first.
         self.client.post(reverse('guest_start'), {'phone': '91234567'})
@@ -118,7 +125,7 @@ class CheckoutPaymentTests(TestCase):
         self.client.post(reverse('customise', args=[1]),
                          {'Wrap': 'Flour', 'Protein': 'Chicken', 'Fillings': ['Beans', 'Cheese']})
         self.client.post(reverse('update_quantity', args=[0]), {'action': 'increase'})  # 2 burritos
-        self.client.post(reverse('customise', args=[2]), {'Bread': 'Pita'})            # 1 kebab
+        self.client.post(reverse('customise', args=[2]), {'Bread': 'Pita', 'Meat': 'Chicken'})            # 1 kebab
 
     def pay(self):
         return self.client.post(reverse('payment'))
@@ -173,7 +180,7 @@ class CheckoutPaymentTests(TestCase):
     @mock.patch('orders.ml.predict_ready_minutes', return_value=None)   # use the fallback rule
     def test_wait_grows_with_orders_in_queue(self, _):
         for _ in range(3):
-            self.client.post(reverse('customise', args=[2]), {'Bread': 'Pita'})
+            self.client.post(reverse('customise', args=[2]), {'Bread': 'Pita', 'Meat': 'Chicken'})
             self.pay()
         waits = list(Order.objects.order_by('pk').values_list('estimated_wait_minutes', flat=True))
         self.assertEqual(waits, [2, 4, 6])  # kebab 1.5 min rounded up to 2, +2 per order ahead
@@ -212,6 +219,8 @@ class CheckoutPaymentTests(TestCase):
 class GuestPhoneTests(TestCase):
     """SF-06: guests give a mobile number before ordering."""
 
+    fixtures = ["menu"]
+
     def test_front_page_guest_button_goes_to_phone_page(self):
         response = self.client.get(reverse('home'))
         self.assertContains(response, reverse('guest_start'))
@@ -229,7 +238,7 @@ class GuestPhoneTests(TestCase):
         self.assertNotIn('guest_phone', self.client.session)
 
     def test_guest_without_phone_is_asked_for_it_at_checkout(self):
-        self.client.post(reverse('customise', args=[2]), {'Bread': 'Pita'})
+        self.client.post(reverse('customise', args=[2]), {'Bread': 'Pita', 'Meat': 'Chicken'})
         for name in ('checkout', 'payment'):
             response = self.client.get(reverse(name))
             self.assertRedirects(response, f"{reverse('guest_start')}?next={reverse('checkout')}")
@@ -253,13 +262,15 @@ class GuestPhoneTests(TestCase):
 class OrderHistoryTests(TestCase):
     """SF-11: see the 10 most recent orders and order one again."""
 
+    fixtures = ["menu"]
+
     def register(self, client, username):
         client.post(reverse('accounts:register'), {
             'nickname': username.title(), 'age': 21, 'employment_status': 'student',
             'username': username, 'password1': 'Burrito-Lover-26', 'password2': 'Burrito-Lover-26'})
 
     def place_order(self, client, dish_id=2, data=None, quantity=1):
-        client.post(reverse('customise', args=[dish_id]), data or {'Bread': 'Pita'})
+        client.post(reverse('customise', args=[dish_id]), data or {'Bread': 'Pita', 'Meat': 'Chicken'})
         for _ in range(quantity - 1):
             client.post(reverse('update_quantity', args=[len(client.session['cart']) - 1]), {'action': 'increase'})
         client.post(reverse('payment'))
@@ -281,7 +292,7 @@ class OrderHistoryTests(TestCase):
         self.assertContains(response, 'Order again', count=10)
 
     def test_shows_items_options_and_total(self):
-        self.place_order(self.client, 1, {'Wrap': 'Flour', 'Fillings': ['Beans', 'Cheese']}, quantity=2)
+        self.place_order(self.client, 1, {'Wrap': 'Flour', 'Protein': 'Chicken', 'Fillings': ['Beans', 'Cheese']}, quantity=2)
         response = self.client.get(reverse('order_history'))
         self.assertContains(response, '2 &times; Burrito')
         self.assertContains(response, 'Fillings: Beans, Cheese')
@@ -305,9 +316,9 @@ class OrderHistoryTests(TestCase):
         self.assertEqual(cart[0]['name'], 'Burrito')
         self.assertEqual(cart[0]['quantity'], 2)
         self.assertEqual(cart[0]['choices'], [
-            {'group': 'Wrap', 'picked': ['Flour']},
-            {'group': 'Protein', 'picked': ['Beef']},
-            {'group': 'Fillings', 'picked': ['Beans', 'Cheese']},
+            {'group': 'Wrap', 'options': [{'name': 'Flour', 'qty': 1}], 'label': 'Flour'},
+            {'group': 'Protein', 'options': [{'name': 'Beef', 'qty': 1}], 'label': 'Beef'},
+            {'group': 'Fillings', 'options': [{'name': 'Beans', 'qty': 1}, {'name': 'Cheese', 'qty': 1}], 'label': 'Beans, Cheese'},
         ])
         cart_page = self.client.get(reverse('cart'))
         self.assertContains(cart_page, f'from order #{order.order_number} to your cart')
@@ -315,7 +326,7 @@ class OrderHistoryTests(TestCase):
 
     def test_order_again_adds_to_whats_already_in_the_cart(self):
         order = self.place_order(self.client)
-        self.client.post(reverse('customise', args=[3]), {'Base': 'White Rice'})
+        self.client.post(reverse('customise', args=[3]), {'Base': 'White Rice', 'Protein': 'Chicken'})
         self.client.post(reverse('reorder', args=[order.pk]))
         self.assertEqual([i['name'] for i in self.client.session['cart']], ['Rice Bowl', 'Kebab'])
 
@@ -344,11 +355,13 @@ class OrderHistoryTests(TestCase):
 class ReadyTimeModelTests(TestCase):
     """SF-07: the ready-time model (M3) and the actual ready time for AD-11."""
 
+    fixtures = ["menu"]
+
     def setUp(self):
         self.client.post(reverse('guest_start'), {'phone': '91234567'})
 
     def order_kebab(self):
-        self.client.post(reverse('customise', args=[2]), {'Bread': 'Pita'})
+        self.client.post(reverse('customise', args=[2]), {'Bread': 'Pita', 'Meat': 'Chicken'})
         self.client.post(reverse('payment'))
         return Order.objects.latest('pk')
 
@@ -378,7 +391,7 @@ class ReadyTimeModelTests(TestCase):
     def test_payment_saves_the_models_prediction(self, predict):
         order = self.order_kebab()
         self.assertEqual(order.estimated_wait_minutes, 22)
-        predict.assert_called_once_with([1.5], 0)
+        predict.assert_called_once_with([2], 0)
         page = self.client.get(reverse('order_confirmation', args=[order.pk]))
         self.assertContains(page, 'Estimated wait: <strong>~22 min</strong>')
 
@@ -421,12 +434,14 @@ def sg(hour, minute, second=0):
 class PickupTimeTests(TestCase):
     """SF-07: estimate at checkout, pickup time choice and kitchen priority."""
 
+    fixtures = ["menu"]
+
     def setUp(self):
         self.client.post(reverse('guest_start'), {'phone': '91234567'})
-        # 2 burritos (2 min each) + 1 kebab (1.5 min) = 5.5 min to make
-        self.client.post(reverse('customise', args=[1]), {'Wrap': 'Flour'})
+        # 2 burritos + 1 kebab, 2 min each = 6 min to make
+        self.client.post(reverse('customise', args=[1]), {'Wrap': 'Flour', 'Protein': 'Chicken'})
         self.client.post(reverse('update_quantity', args=[0]), {'action': 'increase'})
-        self.client.post(reverse('customise', args=[2]), {'Bread': 'Pita'})
+        self.client.post(reverse('customise', args=[2]), {'Bread': 'Pita', 'Meat': 'Chicken'})
 
     def at(self, when, predicted=10.2):
         """Freeze the clock and the model's prediction (10.2 -> 11 min)."""
@@ -453,8 +468,8 @@ class PickupTimeTests(TestCase):
         self.assertTrue(order.pickup_asap)
         self.assertEqual(order.estimated_wait_minutes, 11)
         self.assertEqual(order.pickup_time, sg(12, 18))
-        # 12:18 - (5 min buffer + 5.5 min to make) = 12:07:30
-        self.assertEqual(order.kitchen_start_at, sg(12, 7, 30))
+        # 12:18 - (5 min buffer + 6 min to make) = 12:07
+        self.assertEqual(order.kitchen_start_at, sg(12, 7))
         page = self.client.get(reverse('order_confirmation', args=[order.pk]))
         self.assertContains(page, 'Pickup time: <strong>12:18 p.m.</strong>')
         self.assertContains(page, 'Estimated wait: <strong>~11 min</strong>')
@@ -468,8 +483,8 @@ class PickupTimeTests(TestCase):
         order = Order.objects.get()
         self.assertFalse(order.pickup_asap)
         self.assertEqual(order.pickup_time, sg(13, 0))
-        # 13:00 - (5 + 5.5) min = 12:49:30
-        self.assertEqual(order.kitchen_start_at, sg(12, 49, 30))
+        # 13:00 - (5 + 6) min = 12:49
+        self.assertEqual(order.kitchen_start_at, sg(12, 49))
         page = self.client.get(reverse('order_confirmation', args=[order.pk]))
         self.assertContains(page, "We'll have it ready for you at 1:00 p.m.")
 
@@ -504,7 +519,7 @@ class PickupTimeTests(TestCase):
         self.at(sg(12, 7))
         self.client.post(reverse('checkout'), {'pickup': '2026-11-11T13:00'})
         self.client.post(reverse('payment'))                 # placed first, starts 12:49:30
-        self.client.post(reverse('customise', args=[2]), {'Bread': 'Pita'})
+        self.client.post(reverse('customise', args=[2]), {'Bread': 'Pita', 'Meat': 'Chicken'})
         self.client.post(reverse('checkout'), {'pickup': 'asap'})
         self.client.post(reverse('payment'))                 # placed second, starts now
         queue = list(Order.objects.filter(status__in=Order.CURRENT_STATUSES))
@@ -514,9 +529,158 @@ class PickupTimeTests(TestCase):
 class LiveEstimateTests(TestCase):
     """The home and menu pages show a live estimate instead of a fixed '15 min'."""
 
+    fixtures = ["menu"]
+
     @mock.patch('orders.ml.predict_ready_minutes', return_value=6.3)
     def test_menu_and_home_show_live_estimate(self, _):
         self.assertContains(self.client.get(reverse('menu')), 'Estimated wait right now: ~7 min')
         home = self.client.get(reverse('home'))
         self.assertContains(home, 'Estimated Waiting Time: ~7 min')
         self.assertNotContains(home, '15-20 min')
+
+
+class MenuFromDatabaseTests(TestCase):
+    """SF-01/02: the storefront reads the menu staff manage in the admin panel."""
+
+    fixtures = ["menu"]
+
+    def option(self, dish_id, group, name):
+        return Option.objects.get(group__dish_id=dish_id, group__name=group, name=name)
+
+    def test_menu_shows_dishes_from_the_database_by_category(self):
+        response = self.client.get(reverse('menu'))
+        labels = [label for label, _ in response.context['sections']]
+        self.assertEqual(labels, ['Main', 'Side', 'Drink'])
+        for name in ('Burrito', 'Kebab', 'Rice Bowl', 'Fries', 'Iced Lemon Tea'):
+            self.assertContains(response, name)
+
+    def test_new_dish_created_by_staff_appears_and_sold_out_dish_disappears(self):
+        Dish.objects.create(name='Quesadilla', base_price='7.00', prep_time_minutes=3)
+        Dish.objects.filter(name='Nachos').update(is_available=False)
+        response = self.client.get(reverse('menu'))
+        self.assertContains(response, 'Quesadilla')
+        self.assertNotContains(response, 'Nachos')
+
+    def test_sold_out_dish_cannot_be_added(self):
+        Dish.objects.filter(pk=2).update(is_available=False)
+        response = self.client.post(reverse('customise', args=[2]), {'Bread': 'Pita', 'Meat': 'Chicken'})
+        self.assertContains(response, 'Kebab is sold out right now')
+        self.assertEqual(self.client.session.get('cart', []), [])
+
+    def test_sold_out_option_is_hidden_and_rejected(self):
+        lamb = self.option(2, 'Meat', 'Lamb')
+        lamb.is_available = False
+        lamb.save()
+        page = self.client.get(reverse('customise', args=[2]))
+        self.assertNotContains(page, f'name="opt-{lamb.pk}"')
+        response = self.client.post(reverse('customise', args=[2]), {'Bread': 'Pita', f'opt-{lamb.pk}': 1})
+        self.assertContains(response, 'Lamb is sold out.')
+
+    def test_dish_without_options_can_be_added(self):
+        self.client.post(reverse('customise', args=[4]), {})            # Fries
+        item = self.client.session['cart'][0]
+        self.assertEqual((item['name'], item['price'], item['choices']), ('Fries', '3.00', []))
+
+    def test_extra_portions_above_the_limit_are_charged(self):
+        beans, cheese, salsa = (self.option(1, 'Fillings', n) for n in ('Beans', 'Cheese', 'Salsa'))
+        wrap, chicken = self.option(1, 'Wrap', 'Flour'), self.option(1, 'Protein', 'Chicken')
+        self.client.post(reverse('customise', args=[1]), {
+            f'opt-{wrap.pk}': 1, f'opt-{chicken.pk}': 1,
+            f'opt-{beans.pk}': 2, f'opt-{cheese.pk}': 1, f'opt-{salsa.pk}': 1,   # 4 fillings, 3 included
+        })
+        item = self.client.session['cart'][0]
+        self.assertEqual(item['price'], '9.00')                                   # 8.50 + 1 extra filling 0.50
+        self.assertEqual(item['notes'], ['Fillings: 1 extra portion (+$0.50)'])
+        self.assertIn({'group': 'Fillings', 'label': 'Beans \u00d72, Cheese, Salsa',
+                       'options': [{'name': 'Beans', 'qty': 2}, {'name': 'Cheese', 'qty': 1},
+                                   {'name': 'Salsa', 'qty': 1}]}, item['choices'])
+
+    def test_double_protein_is_charged_at_the_protein_price(self):
+        wrap, chicken = self.option(1, 'Wrap', 'Flour'), self.option(1, 'Protein', 'Chicken')
+        self.client.post(reverse('customise', args=[1]), {f'opt-{wrap.pk}': 1, f'opt-{chicken.pk}': 2})
+        self.assertEqual(self.client.session['cart'][0]['price'], '10.50')        # 8.50 + 2.00
+
+    def test_cheapest_portions_are_the_charged_ones(self):
+        # Rice bowl protein: 2 included. Chicken 2.00 extra portion vs Beef 3.00.
+        beef = self.option(3, 'Protein', 'Beef')
+        beef.extra_portion_price = '3.00'
+        beef.save()
+        base, chicken = self.option(3, 'Base', 'White Rice'), self.option(3, 'Protein', 'Chicken')
+        self.client.post(reverse('customise', args=[3]), {f'opt-{base.pk}': 1, f'opt-{beef.pk}': 2,
+                                                          f'opt-{chicken.pk}': 1})
+        self.assertEqual(self.client.session['cart'][0]['price'], '10.00')        # 8.00 + one chicken portion 2.00
+
+    def test_option_extra_price_counts_per_portion(self):
+        guac = self.option(1, 'Fillings', 'Guacamole')
+        guac.extra_price = '1.00'
+        guac.save()
+        wrap, chicken = self.option(1, 'Wrap', 'Flour'), self.option(1, 'Protein', 'Chicken')
+        self.client.post(reverse('customise', args=[1]), {f'opt-{wrap.pk}': 1, f'opt-{chicken.pk}': 1,
+                                                          f'opt-{guac.pk}': 2})
+        self.assertEqual(self.client.session['cart'][0]['price'], '10.50')        # 8.50 + 2 x 1.00
+
+    def test_at_most_three_portions_of_one_option(self):
+        wrap, chicken = self.option(1, 'Wrap', 'Flour'), self.option(1, 'Protein', 'Chicken')
+        response = self.client.post(reverse('customise', args=[1]), {f'opt-{wrap.pk}': 1, f'opt-{chicken.pk}': 5})
+        self.assertContains(response, 'You can have at most 3 portions of Chicken.')
+
+    def test_required_group_must_be_chosen(self):
+        response = self.client.post(reverse('customise', args=[2]), {'Bread': 'Pita'})
+        self.assertContains(response, 'Please choose at least 1 for Meat.')
+
+    def test_price_changes_in_admin_update_the_cart(self):
+        self.client.post(reverse('customise', args=[4]), {})
+        Dish.objects.filter(pk=4).update(base_price='3.50')
+        self.assertEqual(self.client.get(reverse('cart')).context['total'], '3.50')
+
+    def test_item_sold_out_after_adding_blocks_checkout(self):
+        self.client.post(reverse('guest_start'), {'phone': '91234567'})
+        self.client.post(reverse('customise', args=[2]), {'Bread': 'Pita', 'Meat': 'Lamb'})
+        Option.objects.filter(group__dish_id=2, name='Lamb').update(is_available=False)
+        cart = self.client.get(reverse('cart'))
+        self.assertContains(cart, 'Lamb is sold out. Please edit this item.')
+        self.assertFalse(cart.context['has_items_to_order'])
+        self.assertRedirects(self.client.get(reverse('checkout')), reverse('cart'))
+        self.client.post(reverse('payment'))
+        self.assertEqual(Order.objects.count(), 0)
+
+    def test_order_saves_extra_charges_and_portions(self):
+        self.client.post(reverse('guest_start'), {'phone': '91234567'})
+        wrap, chicken = self.option(1, 'Wrap', 'Flour'), self.option(1, 'Protein', 'Chicken')
+        self.client.post(reverse('customise', args=[1]), {f'opt-{wrap.pk}': 1, f'opt-{chicken.pk}': 2})
+        self.client.post(reverse('payment'))
+        order = Order.objects.get()
+        item = order.items.get()
+        self.assertEqual(item.price_at_order, Decimal('10.50'))
+        self.assertEqual(order.total, Decimal('10.50'))
+        self.assertEqual(item.choices.get(option_name='Chicken').quantity, 2)
+        page = self.client.get(reverse('order_confirmation', args=[order.pk]))
+        self.assertContains(page, 'Chicken &times;2')
+
+    def test_order_again_keeps_portions(self):
+        self.client.post(reverse('accounts:register'), {
+            'nickname': 'Jia', 'age': 21, 'employment_status': 'student', 'username': 'jia',
+            'password1': 'Burrito-Lover-26', 'password2': 'Burrito-Lover-26'})
+        wrap, chicken = self.option(1, 'Wrap', 'Flour'), self.option(1, 'Protein', 'Chicken')
+        self.client.post(reverse('customise', args=[1]), {f'opt-{wrap.pk}': 1, f'opt-{chicken.pk}': 2})
+        self.client.post(reverse('payment'))
+        self.client.post(reverse('reorder', args=[Order.objects.get().pk]))
+        item = self.client.session['cart'][0]
+        self.assertEqual(item['price'], '10.50')
+        self.assertIn({'group': 'Protein', 'options': [{'name': 'Chicken', 'qty': 2}], 'label': 'Chicken \u00d72'},
+                      item['choices'])
+
+    def test_old_style_cart_is_cleared(self):
+        session = self.client.session
+        session['cart'] = [{'dish_id': 1, 'name': 'Burrito', 'price': '8.50', 'quantity': 1,
+                            'choices': [{'group': 'Wrap', 'picked': ['Flour']}]}]
+        session.save()
+        self.assertEqual(self.client.get(reverse('cart')).context['items'], [])
+
+    def test_staff_can_set_extra_portion_price(self):
+        from menu.forms import OptionForm
+        group = Option.objects.get(group__dish_id=1, name='Beans').group
+        form = OptionForm({'name': 'Corn', 'extra_price': '0', 'extra_portion_price': '0.40',
+                           'is_available': True}, group=group)
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data['extra_portion_price'], Decimal('0.40'))

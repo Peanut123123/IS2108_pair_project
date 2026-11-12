@@ -107,6 +107,8 @@ class OrderItemChoice(models.Model):
     item = models.ForeignKey(OrderItem, on_delete=models.CASCADE, related_name='choices')
     group_name = models.CharField(max_length=30)
     option_name = models.CharField(max_length=30)
+    quantity = models.PositiveSmallIntegerField(default=1, help_text='Number of portions of this option.')
 
     def __str__(self):
-        return f'{self.group_name}: {self.option_name}'
+        portions = f' x{self.quantity}' if self.quantity > 1 else ''
+        return f'{self.group_name}: {self.option_name}{portions}'

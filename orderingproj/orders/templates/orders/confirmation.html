@@ -33,7 +33,7 @@
           </div>
           {% regroup item.choices.all by group_name as groups %}
           {% for group in groups %}
-            <small class="text-muted d-block">{{ group.grouper }}: {% for c in group.list %}{{ c.option_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</small>
+            <small class="text-muted d-block">{{ group.grouper }}: {% for c in group.list %}{{ c.option_name }}{% if c.quantity > 1 %} &times;{{ c.quantity }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</small>
           {% endfor %}
         </li>
       {% endfor %}

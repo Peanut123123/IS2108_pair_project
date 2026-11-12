@@ -35,7 +35,7 @@
                 {% regroup item.choices.all by group_name as groups %}
                 {% if groups %}
                   <small class="text-muted d-block">
-                    {% for group in groups %}{{ group.grouper }}: {% for c in group.list %}{{ c.option_name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if not forloop.last %} · {% endif %}{% endfor %}
+                    {% for group in groups %}{{ group.grouper }}: {% for c in group.list %}{{ c.option_name }}{% if c.quantity > 1 %} &times;{{ c.quantity }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}{% if not forloop.last %} · {% endif %}{% endfor %}
                   </small>
                 {% endif %}
               </li>

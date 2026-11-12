@@ -3,38 +3,51 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>{{ dish.name }}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ dish.name|default:"Dish" }}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
 
 <body>
-    <main class="container my-4">
-        {% if dish %}
+    <main class="container my-4" style="max-width: 720px;">
+        {% if dish and dish.is_available %}
         <h1>{% if editing %}Edit {{ dish.name }}{% else %}{{ dish.name }}{% endif %}</h1>
-        <p class="text-muted">${{ dish.price }}{% if editing %} · Quantity {{ quantity }} (change it in your cart){% endif %}</p>
+        {% if dish.description %}<p class="text-muted mb-1">{{ dish.description }}</p>{% endif %}
+        <p class="text-muted">From ${{ dish.base_price }}{% if editing %} · Quantity {{ quantity }} (change it in your cart){% endif %}</p>
 
         {% if error %}
         <div class="alert alert-danger">{{ error }}</div>
         {% endif %}
 
-        <form method="post">
+        <form method="post" id="customise-form" data-base-price="{{ dish.base_price }}">
             {% csrf_token %}
             {% for group in groups %}
-            <h5 class="mt-4">{{ group.name }}</h5>
-            <p class="text-muted">Pick up to {{ group.max }}</p>
-            <div class="option-group" data-max="{{ group.max }}" data-name="{{ group.name }}">
+            <div class="option-group mt-4" data-max="{{ group.max }}" data-min="{{ group.min }}" data-name="{{ group.name }}">
+                <h5 class="mb-0">{{ group.name }}</h5>
+                <p class="text-muted small mb-2">
+                    {% if group.min %}Choose at least {{ group.min }}. {% endif %}{{ group.max }} portion{{ group.max|pluralize }} included; extra portions are charged.
+                </p>
                 {% for option in group.options %}
-                <div class="form-check">
-                    <label class="form-check-label">
-                        <input class="form-check-input" type="checkbox" name="{{ group.name }}" value="{{ option.value }}"{% if option.checked %} checked{% endif %}>
-                        {{ option.value }}
+                <div class="d-flex align-items-center justify-content-between border rounded px-2 py-1 mb-1">
+                    <label for="opt-{{ option.id }}" class="mb-0">
+                        {{ option.name }}
+                        {% if option.extra_price %}<small class="text-muted">(+${{ option.extra_price }})</small>{% endif %}
+                        <small class="text-muted d-block">Extra portion +${{ option.extra_portion_price }}</small>
                     </label>
+                    <input type="number" class="form-control form-control-sm portion-input" style="width: 5rem;"
+                           id="opt-{{ option.id }}" name="opt-{{ option.id }}" value="{{ option.qty }}"
+                           min="0" max="{{ max_portions }}" step="1"
+                           data-extra-price="{{ option.extra_price }}" data-portion-price="{{ option.extra_portion_price }}">
                 </div>
+                {% empty %}
+                <p class="text-muted small">Nothing available in this group right now.</p>
                 {% endfor %}
                 <div class="limit-message alert alert-warning py-2 mt-2 d-none" role="alert"></div>
             </div>
             {% endfor %}
-            <button type="submit" class="btn btn-primary mt-4">{% if editing %}Save changes{% else %}Add to cart{% endif %}</button>
+
+            <p class="fs-5 mt-4 mb-0">Price: <strong id="live-price">${{ unit_price }}</strong> <small class="text-muted">each</small></p>
+            <button type="submit" class="btn btn-primary mt-3">{% if editing %}Save changes{% else %}Add to cart{% endif %}</button>
         </form>
 
         {% if editing %}
@@ -42,30 +55,52 @@
         {% else %}
         <a href="{% url 'menu' %}" class="btn btn-link mt-2">Back to menu</a>
         {% endif %}
+        {% elif dish %}
+        <p>Sorry, {{ dish.name }} is sold out right now.</p>
+        <a href="{% url 'menu' %}" class="btn btn-link px-0">Back to menu</a>
         {% else %}
         <p>Dish not found.</p>
+        <a href="{% url 'menu' %}" class="btn btn-link px-0">Back to menu</a>
         {% endif %}
     </main>
 
     <script>
-        // Stop the customer from ticking more options than a group allows.
-        // The server checks the limit again when the form is submitted.
-        document.querySelectorAll('.option-group').forEach(function (group) {
-            var max = parseInt(group.dataset.max, 10);
-            var message = group.querySelector('.limit-message');
-            group.addEventListener('change', function (event) {
-                var box = event.target;
-                var ticked = group.querySelectorAll('input[type="checkbox"]:checked').length;
-                if (box.checked && ticked > max) {
-                    box.checked = false;
-                    message.textContent = 'You can only pick up to ' + max + ' for ' + group.dataset.name
-                        + '. Untick one first to choose another.';
-                    message.classList.remove('d-none');
-                } else {
-                    message.classList.add('d-none');
-                }
-            });
-        });
+        // Show the live price, and explain when a group goes over its included portions.
+        // The server works out the real price again when the form is submitted.
+        (function () {
+            var form = document.getElementById('customise-form');
+            if (!form) { return; }
+
+            function update() {
+                var total = parseFloat(form.dataset.basePrice);
+                form.querySelectorAll('.option-group').forEach(function (group) {
+                    var max = parseInt(group.dataset.max, 10);
+                    var portionPrices = [];
+                    group.querySelectorAll('.portion-input').forEach(function (input) {
+                        var qty = Math.max(0, parseInt(input.value, 10) || 0);
+                        total += qty * parseFloat(input.dataset.extraPrice);
+                        for (var i = 0; i < qty; i++) { portionPrices.push(parseFloat(input.dataset.portionPrice)); }
+                    });
+                    var over = portionPrices.length - max;
+                    var message = group.querySelector('.limit-message');
+                    if (over > 0) {
+                        portionPrices.sort(function (a, b) { return a - b; });
+                        var extra = portionPrices.slice(0, over).reduce(function (a, b) { return a + b; }, 0);
+                        total += extra;
+                        message.textContent = 'You have chosen ' + portionPrices.length + ' portions of ' + group.dataset.name
+                            + ' (' + max + ' included). ' + over + ' extra portion' + (over > 1 ? 's' : '')
+                            + ' will be charged: +$' + extra.toFixed(2) + '.';
+                        message.classList.remove('d-none');
+                    } else {
+                        message.classList.add('d-none');
+                    }
+                });
+                document.getElementById('live-price').textContent = '$' + total.toFixed(2);
+            }
+
+            form.addEventListener('input', update);
+            update();
+        })();
     </script>
 </body>
 

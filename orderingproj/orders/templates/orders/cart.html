@@ -22,10 +22,16 @@
                 <strong>{{ item.name }}</strong>
                 <span class="text-muted">(${{ item.price }} each)</span>
                 {% for c in item.choices %}
-                  <small class="text-muted d-block">{{ c.group }}: {{ c.picked|join:", " }}</small>
+                  <small class="text-muted d-block">{{ c.group }}: {{ c.label }}</small>
                 {% empty %}
                   <small class="text-muted d-block">No options chosen</small>
                 {% endfor %}
+                {% for note in item.notes %}
+                  <small class="d-block text-warning-emphasis">{{ note }}</small>
+                {% endfor %}
+                {% if item.problem %}
+                  <div class="alert alert-danger py-1 px-2 mt-1 mb-1 small">{{ item.problem }}</div>
+                {% endif %}
                 <a href="{% url 'edit_cart_item' forloop.counter0 %}" class="btn btn-link btn-sm px-0">Edit</a>
               </div>
               <strong>${{ item.line_total }}</strong>
