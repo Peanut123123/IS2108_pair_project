@@ -1,9 +1,13 @@
+from datetime import datetime, timezone as dt_timezone
 from decimal import Decimal
+from unittest import mock
+from zoneinfo import ZoneInfo
 
 from django.test import TestCase
 from django.urls import reverse
 
 from accounts.models import Customer
+from . import ml
 from .models import Order
 
 
@@ -119,10 +123,10 @@ class CheckoutPaymentTests(TestCase):
     def pay(self):
         return self.client.post(reverse('payment'))
 
-    def test_checkout_links_to_payment_page(self):
+    def test_checkout_leads_to_payment_page(self):
         self.fill_cart()
         response = self.client.get(reverse('checkout'))
-        self.assertContains(response, reverse('payment'))
+        self.assertRedirects(self.client.post(reverse('checkout'), {'pickup': 'asap'}), reverse('payment'))
         self.assertContains(response, 'Total: $23.50')
         self.assertEqual(Order.objects.count(), 0)  # nothing saved until payment
 
@@ -146,11 +150,12 @@ class CheckoutPaymentTests(TestCase):
                          [('Fillings', 'Beans'), ('Fillings', 'Cheese'), ('Protein', 'Chicken'), ('Wrap', 'Flour')])
         self.assertEqual(self.client.session['cart'], [])
 
-    def test_confirmation_shows_number_and_wait(self):
+    @mock.patch('orders.ml.predict_ready_minutes', return_value=None)   # use the fallback rule
+    def test_confirmation_shows_number_and_wait(self, _):
         self.fill_cart()
         response = self.client.get(self.pay().url)
         self.assertContains(response, '001')
-        self.assertContains(response, 'Estimated wait: <strong>~14 min</strong>')  # 12 + 2 extra items
+        self.assertContains(response, 'Estimated wait: <strong>~4 min</strong>')  # burrito 2 + 2 extra items
         self.assertContains(response, 'Fillings: Beans, Cheese')
 
     def test_refreshing_confirmation_does_not_create_another_order(self):
@@ -165,12 +170,13 @@ class CheckoutPaymentTests(TestCase):
         self.assertRedirects(response, reverse('cart'))
         self.assertEqual(Order.objects.count(), 0)
 
-    def test_wait_grows_with_orders_in_queue(self):
+    @mock.patch('orders.ml.predict_ready_minutes', return_value=None)   # use the fallback rule
+    def test_wait_grows_with_orders_in_queue(self, _):
         for _ in range(3):
             self.client.post(reverse('customise', args=[2]), {'Bread': 'Pita'})
             self.pay()
-        waits = list(Order.objects.values_list('estimated_wait_minutes', flat=True))
-        self.assertEqual(waits, [5, 7, 9])  # kebab 5 min, +2 per order ahead
+        waits = list(Order.objects.order_by('pk').values_list('estimated_wait_minutes', flat=True))
+        self.assertEqual(waits, [2, 4, 6])  # kebab 1.5 min rounded up to 2, +2 per order ahead
 
     def test_order_numbers_run_001_to_999_then_repeat(self):
         self.assertEqual([Order(pk=n).order_number for n in (1, 2, 999, 1000, 1001)],
@@ -333,3 +339,184 @@ class OrderHistoryTests(TestCase):
 
     def test_nav_shows_my_orders_link_when_logged_in(self):
         self.assertContains(self.client.get(reverse('menu')), reverse('order_history'))
+
+
+class ReadyTimeModelTests(TestCase):
+    """SF-07: the ready-time model (M3) and the actual ready time for AD-11."""
+
+    def setUp(self):
+        self.client.post(reverse('guest_start'), {'phone': '91234567'})
+
+    def order_kebab(self):
+        self.client.post(reverse('customise', args=[2]), {'Bread': 'Pita'})
+        self.client.post(reverse('payment'))
+        return Order.objects.latest('pk')
+
+    def test_saved_model_file_loads(self):
+        bundle = ml.load_model()
+        self.assertIsNotNone(bundle, f'Model file missing or unreadable: {ml.MODEL_PATH}')
+        self.assertEqual(bundle['features'], ['item_count', 'max_prep_time', 'total_prep_time',
+                                              'orders_in_queue', 'hour_of_day', 'is_weekend'])
+
+    def test_predictions_are_sensible(self):
+        quiet = datetime(2026, 11, 11, 7, 0, tzinfo=dt_timezone.utc)    # Wed 3pm Singapore
+        lunch = datetime(2026, 11, 11, 4, 30, tzinfo=dt_timezone.utc)   # Wed 12:30pm Singapore
+        one_kebab_quiet = ml.predict_ready_minutes([1.5], 0, quiet)
+        three_items_lunch = ml.predict_ready_minutes([2, 2, 1.5], 4, lunch)
+        busier = ml.predict_ready_minutes([2, 2, 1.5], 8, lunch)
+        self.assertTrue(1.5 <= one_kebab_quiet <= 6, one_kebab_quiet)
+        self.assertGreater(three_items_lunch, one_kebab_quiet)
+        self.assertGreater(busier, three_items_lunch)
+
+    def test_features_use_singapore_time(self):
+        when = datetime(2026, 11, 14, 4, 30, tzinfo=dt_timezone.utc)   # Sat 12:30pm in Singapore
+        features = ml.build_features([2, 1.5, 1.5], 3, when)
+        self.assertEqual(features, {'item_count': 3, 'max_prep_time': 2, 'total_prep_time': 5.0,
+                                    'orders_in_queue': 3, 'hour_of_day': 12, 'is_weekend': 1})
+
+    @mock.patch('orders.ml.predict_ready_minutes', return_value=21.6)
+    def test_payment_saves_the_models_prediction(self, predict):
+        order = self.order_kebab()
+        self.assertEqual(order.estimated_wait_minutes, 22)
+        predict.assert_called_once_with([1.5], 0)
+        page = self.client.get(reverse('order_confirmation', args=[order.pk]))
+        self.assertContains(page, 'Estimated wait: <strong>~22 min</strong>')
+
+    @mock.patch('orders.ml.predict_ready_minutes', return_value=0.4)
+    def test_prediction_is_never_below_the_slowest_dish(self, _):
+        self.assertEqual(self.order_kebab().estimated_wait_minutes, 2)   # kebab 1.5 min, rounded up
+
+    def test_falls_back_to_rule_when_model_is_missing(self):
+        with mock.patch.object(ml, '_bundle', None), mock.patch.object(ml, '_load_failed', True):
+            self.assertIsNone(ml.predict_ready_minutes([5], 0))
+            self.assertEqual(self.order_kebab().estimated_wait_minutes, 2)   # kebab 1.5 min rounded up, empty queue
+
+    def test_actual_ready_at_is_set_when_staff_mark_ready(self):
+        order = self.order_kebab()
+        self.assertIsNone(order.actual_ready_at)
+        order.status = 'preparing'
+        order.save(update_fields=['status'])             # the same way the staff order queue saves
+        order.refresh_from_db()
+        self.assertIsNone(order.actual_ready_at)
+        order.status = 'ready'
+        order.save(update_fields=['status'])
+        order.refresh_from_db()
+        self.assertIsNotNone(order.actual_ready_at)
+        self.assertIsNotNone(order.actual_ready_minutes)
+        first = order.actual_ready_at
+        order.status = 'collected'
+        order.save(update_fields=['status'])
+        order.refresh_from_db()
+        self.assertEqual(order.actual_ready_at, first)  # not overwritten later
+
+
+SG = ZoneInfo('Asia/Singapore')
+
+
+def sg(hour, minute, second=0):
+    """A fixed time on Wed 11 Nov 2026, Singapore time."""
+    return datetime(2026, 11, 11, hour, minute, second, tzinfo=SG)
+
+
+class PickupTimeTests(TestCase):
+    """SF-07: estimate at checkout, pickup time choice and kitchen priority."""
+
+    def setUp(self):
+        self.client.post(reverse('guest_start'), {'phone': '91234567'})
+        # 2 burritos (2 min each) + 1 kebab (1.5 min) = 5.5 min to make
+        self.client.post(reverse('customise', args=[1]), {'Wrap': 'Flour'})
+        self.client.post(reverse('update_quantity', args=[0]), {'action': 'increase'})
+        self.client.post(reverse('customise', args=[2]), {'Bread': 'Pita'})
+
+    def at(self, when, predicted=10.2):
+        """Freeze the clock and the model's prediction (10.2 -> 11 min)."""
+        clock = mock.patch('django.utils.timezone.now', return_value=when)
+        model = mock.patch('orders.ml.predict_ready_minutes', return_value=predicted)
+        clock.start(); model.start()
+        self.addCleanup(clock.stop); self.addCleanup(model.stop)
+
+    def test_checkout_shows_estimate_and_pickup_times(self):
+        self.at(sg(12, 7))
+        response = self.client.get(reverse('checkout'))
+        self.assertContains(response, 'Estimated ready in <strong>~11 min</strong>')
+        self.assertContains(response, 'As soon as possible (around 12:18 p.m.)')
+        values = [slot['value'] for slot in response.context['slots']]
+        self.assertEqual(values[0], '2026-11-11T12:30')     # first 15-minute step after 12:18
+        self.assertEqual(values[-1], '2026-11-11T14:15')    # 8 slots, up to 2 hours ahead
+        self.assertEqual(len(values), 8)
+
+    def test_asap_order_gets_pickup_time_and_kitchen_start(self):
+        self.at(sg(12, 7))
+        self.client.post(reverse('checkout'), {'pickup': 'asap'})
+        self.client.post(reverse('payment'))
+        order = Order.objects.get()
+        self.assertTrue(order.pickup_asap)
+        self.assertEqual(order.estimated_wait_minutes, 11)
+        self.assertEqual(order.pickup_time, sg(12, 18))
+        # 12:18 - (5 min buffer + 5.5 min to make) = 12:07:30
+        self.assertEqual(order.kitchen_start_at, sg(12, 7, 30))
+        page = self.client.get(reverse('order_confirmation', args=[order.pk]))
+        self.assertContains(page, 'Pickup time: <strong>12:18 p.m.</strong>')
+        self.assertContains(page, 'Estimated wait: <strong>~11 min</strong>')
+
+    def test_later_pickup_time_sets_kitchen_priority(self):
+        self.at(sg(12, 7))
+        self.assertRedirects(self.client.post(reverse('checkout'), {'pickup': '2026-11-11T13:00'}),
+                             reverse('payment'))
+        self.assertContains(self.client.get(reverse('payment')), 'Pickup: <strong>1:00 p.m.</strong>')
+        self.client.post(reverse('payment'))
+        order = Order.objects.get()
+        self.assertFalse(order.pickup_asap)
+        self.assertEqual(order.pickup_time, sg(13, 0))
+        # 13:00 - (5 + 5.5) min = 12:49:30
+        self.assertEqual(order.kitchen_start_at, sg(12, 49, 30))
+        page = self.client.get(reverse('order_confirmation', args=[order.pk]))
+        self.assertContains(page, "We'll have it ready for you at 1:00 p.m.")
+
+    def test_kitchen_never_starts_before_the_order_is_placed(self):
+        self.at(sg(12, 7), predicted=3)   # ready by 12:10, but 10.5 min of work + buffer
+        self.client.post(reverse('payment'))
+        self.assertEqual(Order.objects.get().kitchen_start_at, sg(12, 7))
+
+    def test_unavailable_pickup_time_is_rejected(self):
+        self.at(sg(12, 7))
+        response = self.client.post(reverse('checkout'), {'pickup': '2026-11-11T12:15'})  # before ready
+        self.assertContains(response, 'That pickup time is no longer available')
+        self.assertNotIn('pickup_choice', self.client.session)
+
+    def test_chosen_time_that_is_now_too_early_becomes_asap(self):
+        self.at(sg(12, 7))
+        self.client.post(reverse('checkout'), {'pickup': '2026-11-11T12:30'})
+        mock.patch.stopall()
+        self.at(sg(12, 25))            # customer waited on the payment page
+        self.client.post(reverse('payment'))
+        order = Order.objects.get()
+        self.assertTrue(order.pickup_asap)
+        self.assertEqual(order.pickup_time, sg(12, 36))
+
+    def test_no_later_times_near_closing(self):
+        self.at(sg(21, 40))
+        response = self.client.get(reverse('checkout'))
+        self.assertEqual(response.context['slots'], [])
+        self.assertContains(response, 'No later pickup times are available today.')
+
+    def test_staff_queue_order_follows_kitchen_start_time(self):
+        self.at(sg(12, 7))
+        self.client.post(reverse('checkout'), {'pickup': '2026-11-11T13:00'})
+        self.client.post(reverse('payment'))                 # placed first, starts 12:49:30
+        self.client.post(reverse('customise', args=[2]), {'Bread': 'Pita'})
+        self.client.post(reverse('checkout'), {'pickup': 'asap'})
+        self.client.post(reverse('payment'))                 # placed second, starts now
+        queue = list(Order.objects.filter(status__in=Order.CURRENT_STATUSES))
+        self.assertEqual([o.pickup_asap for o in queue], [True, False])
+
+
+class LiveEstimateTests(TestCase):
+    """The home and menu pages show a live estimate instead of a fixed '15 min'."""
+
+    @mock.patch('orders.ml.predict_ready_minutes', return_value=6.3)
+    def test_menu_and_home_show_live_estimate(self, _):
+        self.assertContains(self.client.get(reverse('menu')), 'Estimated wait right now: ~7 min')
+        home = self.client.get(reverse('home'))
+        self.assertContains(home, 'Estimated Waiting Time: ~7 min')
+        self.assertNotContains(home, '15-20 min')

@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils import timezone
 
 
 class Order(models.Model):
@@ -38,10 +39,45 @@ class Order(models.Model):
     total = models.DecimalField(max_digits=8, decimal_places=2)
     placed_at = models.DateTimeField(auto_now_add=True)
     estimated_wait_minutes = models.PositiveSmallIntegerField()
-    pickup_time = models.DateTimeField(null=True, blank=True)
+    pickup_time = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text='When the customer will collect the order (ASAP = placed time + estimated wait).',
+    )
+    pickup_asap = models.BooleanField(
+        default=True,
+        help_text='True if the customer chose "as soon as possible", False for a later pickup time.',
+    )
+    kitchen_start_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text='When the kitchen should start this order: pickup time minus (5 minutes + time to make the items).',
+    )
+    actual_ready_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text='Set automatically when staff mark the order ready. Used to check the ready-time model (AD-11).',
+    )
 
     class Meta:
-        ordering = ['placed_at']
+        # Kitchen priority: orders that should be started first come first.
+        ordering = ['kitchen_start_at', 'placed_at']
+
+    def save(self, *args, **kwargs):
+        # Record when the order first becomes ready, whichever view changes the status.
+        if self.status == 'ready' and self.actual_ready_at is None:
+            self.actual_ready_at = timezone.now()
+            update_fields = kwargs.get('update_fields')
+            if update_fields is not None:
+                kwargs['update_fields'] = set(update_fields) | {'actual_ready_at'}
+        super().save(*args, **kwargs)
+
+    @property
+    def actual_ready_minutes(self):
+        """Minutes from placing the order to it being ready, or None if not ready yet."""
+        if self.actual_ready_at is None:
+            return None
+        return round((self.actual_ready_at - self.placed_at).total_seconds() / 60, 1)
 
     @property
     def order_number(self):

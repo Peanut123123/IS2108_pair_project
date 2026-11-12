@@ -12,7 +12,14 @@
       <h1 class="h4">Payment received. Your order is confirmed!</h1>
       <p class="mb-1">Your order number</p>
       <p class="display-4 fw-bold mb-1">{{ order.order_number }}</p>
-      <p class="mb-0">Estimated wait: <strong>~{{ order.estimated_wait_minutes }} min</strong></p>
+      {% if order.pickup_time %}
+        <p class="mb-1 fs-5">Pickup time: <strong>{{ order.pickup_time|date:"g:i a" }}</strong></p>
+      {% endif %}
+      {% if order.pickup_asap %}
+        <p class="mb-0">Estimated wait: <strong>~{{ order.estimated_wait_minutes }} min</strong></p>
+      {% else %}
+        <p class="mb-0">We'll have it ready for you at {{ order.pickup_time|date:"g:i a" }}.</p>
+      {% endif %}
     </div>
 
     <p class="text-center text-muted">Show this number at the counter when you collect your order.{% if order.guest_contact %} Staff may ask for the mobile number ending in {{ order.guest_contact|slice:"-4:" }}.{% endif %}</p>

@@ -19,7 +19,7 @@
           <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
             <div>
               <h2 class="h5 mb-1">Order #{{ order.order_number }}</h2>
-              <small class="text-muted">{{ order.placed_at|timezone:"Asia/Singapore"|date:"j M Y, g:i a" }}</small>
+              <small class="text-muted">{{ order.placed_at|timezone:"Asia/Singapore"|date:"j M Y, g:i a" }}{% if order.pickup_time %} · pickup {{ order.pickup_time|timezone:"Asia/Singapore"|date:"g:i a" }}{% endif %}</small>
               <span class="badge {% if order.status == 'cancelled' %}text-bg-secondary{% elif order.status == 'collected' %}text-bg-success{% else %}text-bg-warning{% endif %} ms-1">{{ order.get_status_display }}</span>
             </div>
             <form method="post" action="{% url 'reorder' order.pk %}" class="m-0">

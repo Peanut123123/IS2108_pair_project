@@ -1,3 +1,5 @@
+import math
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 from django.contrib import messages
@@ -6,22 +8,30 @@ from django.db import transaction
 from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.http import Http404
 from django.views.decorators.http import require_POST
 
+from . import ml
 from .forms import GuestPhoneForm
 from .models import Order, OrderItem, OrderItemChoice
 
 MAX_QUANTITY = 20
 
-# Used to estimate the wait until the ready-time model (M3, SF-07) is built.
+# Fallback rule, used only if the ready-time model (M3, orders/ml.py) can't be loaded.
 MINUTES_PER_EXTRA_ITEM = 1
 MINUTES_PER_ORDER_AHEAD = 2
 
+# Pickup times (SF-07)
+PICKUP_BUFFER_MINUTES = 5      # kitchen starts an order this long before (pickup time - time to make it)
+PICKUP_SLOT_MINUTES = 15       # later pickup times are offered in 15-minute steps
+PICKUP_SLOTS_OFFERED = 8       # up to 2 hours ahead
+LAST_PICKUP_HOUR = 22          # no pickup times at or after 10pm (until opening hours exist, AD-13)
+
 DISHES = [
     {
-        'id': 1, 'name': 'Burrito', 'price': '8.50', 'prep_time': 12,
+        'id': 1, 'name': 'Burrito', 'price': '8.50', 'prep_time': 2,
         'groups': [
             {'name': 'Wrap', 'max': 1, 'options': ['Flour', 'Wholewheat']},
             {'name': 'Protein', 'max': 1, 'options': ['Chicken', 'Beef', 'Lamb']},
@@ -30,7 +40,7 @@ DISHES = [
         ],
     },
     {
-        'id': 2, 'name': 'Kebab', 'price': '6.50', 'prep_time': 5,
+        'id': 2, 'name': 'Kebab', 'price': '6.50', 'prep_time': 1.5,
         'groups': [
             {'name': 'Bread', 'max': 1, 'options': ['Pita', 'Wrap']},
             {'name': 'Meat', 'max': 1, 'options': ['Chicken', 'Lamb']},
@@ -39,7 +49,7 @@ DISHES = [
         ],
     },
     {
-        'id': 3, 'name': 'Rice Bowl', 'price': '8.00', 'prep_time': 8,
+        'id': 3, 'name': 'Rice Bowl', 'price': '8.00', 'prep_time': 2,
         'groups': [
             {'name': 'Base', 'max': 1, 'options': ['White Rice', 'Brown Rice']},
             {'name': 'Protein', 'max': 2, 'options': ['Chicken', 'Beef', 'Lamb']},
@@ -109,7 +119,7 @@ def read_choices(request, dish):
 
 
 def menu(request):
-    return render(request, 'orders/orders.html', {'dishes': DISHES})
+    return render(request, 'orders/orders.html', {'dishes': DISHES, 'wait': current_wait_minutes()})
 
 
 def customise(request, dish_id):
@@ -213,15 +223,74 @@ def items_to_order(request):
     return [item for item in get_cart(request) if item['quantity'] > 0]
 
 
-def estimate_wait_minutes(items):
-    """Rule-based estimate: the slowest dish in the order, plus a little
-    for each extra item, plus time for the orders already in the queue."""
-    slowest = max(find_dish(item['dish_id'])['prep_time'] for item in items)
-    item_count = sum(item['quantity'] for item in items)
+def prep_times_for(items):
+    """Prep time in minutes of every unit in the order (2 burritos = [2, 2])."""
+    prep_times = []
+    for item in items:
+        prep_times += [find_dish(item['dish_id'])['prep_time']] * item['quantity']
+    return prep_times
+
+
+def estimate_from_prep_times(prep_times):
+    """Estimated minutes until ready, using the ready-time model (M3).
+
+    If the model is unavailable, falls back to a simple rule: the slowest
+    dish, plus a little for each extra item, plus time for the orders
+    already in the queue.
+    """
     orders_ahead = Order.objects.filter(status__in=['received', 'preparing']).count()
-    return (slowest
-            + (item_count - 1) * MINUTES_PER_EXTRA_ITEM
-            + orders_ahead * MINUTES_PER_ORDER_AHEAD)
+    predicted = ml.predict_ready_minutes(prep_times, orders_ahead)
+    if predicted is None:
+        predicted = (max(prep_times)
+                     + (len(prep_times) - 1) * MINUTES_PER_EXTRA_ITEM
+                     + orders_ahead * MINUTES_PER_ORDER_AHEAD)
+
+    # Whole minutes, rounded up, and never less than the slowest dish takes to make.
+    return math.ceil(max(predicted, max(prep_times)))
+
+
+def estimate_wait_minutes(items):
+    """Estimated minutes until this order is ready (SF-07)."""
+    return estimate_from_prep_times(prep_times_for(items))
+
+
+def current_wait_minutes():
+    """Live 'estimated wait right now' for the home and menu pages:
+    one typical dish, given the orders currently in the queue."""
+    typical_prep = max(dish['prep_time'] for dish in DISHES)
+    return estimate_from_prep_times([typical_prep])
+
+
+def make_minutes(items):
+    """How long the kitchen needs to make every item in the order."""
+    return sum(prep_times_for(items))
+
+
+def pickup_slots(earliest):
+    """Later pickup times the customer can choose: 15-minute steps after the
+    earliest possible ready time, up to 2 hours ahead, before closing."""
+    local = timezone.localtime(earliest)
+    minutes_past_hour = local.minute + local.second / 60
+    first = (local.replace(minute=0, second=0, microsecond=0)
+             + timedelta(minutes=math.floor(minutes_past_hour / PICKUP_SLOT_MINUTES + 1) * PICKUP_SLOT_MINUTES))
+    slots = []
+    for i in range(PICKUP_SLOTS_OFFERED):
+        slot = first + timedelta(minutes=i * PICKUP_SLOT_MINUTES)
+        if slot.hour >= LAST_PICKUP_HOUR or slot.date() != local.date():
+            break
+        slots.append(slot)
+    return slots
+
+
+def slot_value(slot):
+    return timezone.localtime(slot).strftime('%Y-%m-%dT%H:%M')
+
+
+def kitchen_start_time(pickup_time, items, placed_at):
+    """When the kitchen should start the order: 5 minutes plus the time to
+    make the items before pickup, but never before the order was placed."""
+    start = pickup_time - timedelta(minutes=PICKUP_BUFFER_MINUTES + make_minutes(items))
+    return max(start, placed_at)
 
 
 def guest_start(request):
@@ -255,14 +324,52 @@ def ask_for_identity(request):
 
 
 def checkout(request):
-    """Step 1: review the order before paying."""
+    """Step 1: review the order, see the estimated ready time and choose a
+    pickup time (SF-07)."""
     items = items_to_order(request)
     if not items:
         return redirect('cart')
     if needs_identity(request):
         return ask_for_identity(request)
     total = cart_summary(items)
-    return render(request, 'orders/checkout.html', {'items': items, 'total': total})
+
+    now = timezone.now()
+    wait = estimate_wait_minutes(items)
+    earliest = now + timedelta(minutes=wait)
+    slots = pickup_slots(earliest)
+    error = None
+
+    if request.method == 'POST':
+        choice = request.POST.get('pickup', 'asap')
+        if choice == 'asap' or choice in [slot_value(slot) for slot in slots]:
+            request.session['pickup_choice'] = choice
+            return redirect('payment')
+        error = 'That pickup time is no longer available. Please choose again.'
+
+    return render(request, 'orders/checkout.html', {
+        'items': items,
+        'total': total,
+        'wait': wait,
+        'earliest': earliest,
+        'slots': [{'value': slot_value(slot), 'time': slot} for slot in slots],
+        'selected': request.session.get('pickup_choice', 'asap'),
+        'error': error,
+    })
+
+
+def chosen_pickup(request, earliest):
+    """The pickup time chosen at checkout: (time, is_asap).
+    A chosen time that is now earlier than the order can be ready becomes ASAP."""
+    choice = request.session.get('pickup_choice', 'asap')
+    if choice != 'asap':
+        try:
+            naive = datetime.strptime(choice, '%Y-%m-%dT%H:%M')
+            chosen = timezone.make_aware(naive)
+            if chosen >= earliest:
+                return chosen, False
+        except ValueError:
+            pass
+    return earliest, True
 
 
 def payment(request):
@@ -274,6 +381,10 @@ def payment(request):
         return ask_for_identity(request)
     total = cart_summary(items)
 
+    now = timezone.now()
+    wait = estimate_wait_minutes(items)
+    pickup_time, pickup_asap = chosen_pickup(request, now + timedelta(minutes=wait))
+
     if request.method == 'POST':
         # No real payment is taken: pressing Pay always succeeds.
         customer = getattr(request.user, 'customer', None) if request.user.is_authenticated else None
@@ -282,7 +393,10 @@ def payment(request):
                 customer=customer,
                 guest_contact='' if customer else request.session.get('guest_phone', ''),
                 total=Decimal(total),
-                estimated_wait_minutes=estimate_wait_minutes(items),
+                estimated_wait_minutes=wait,
+                pickup_time=pickup_time,
+                pickup_asap=pickup_asap,
+                kitchen_start_at=kitchen_start_time(pickup_time, items, now),
             )
             for item in items:
                 dish = find_dish(item['dish_id'])
@@ -299,12 +413,19 @@ def payment(request):
                             item=order_item, group_name=choice['group'], option_name=option)
 
         save_cart(request, [])
+        request.session.pop('pickup_choice', None)
         # Remember which orders this browser placed, so guests can see their confirmation.
         request.session['my_orders'] = request.session.get('my_orders', []) + [order.pk]
         # Redirect so that refreshing the confirmation page cannot place the order twice.
         return redirect('order_confirmation', order_id=order.pk)
 
-    return render(request, 'orders/payment.html', {'items': items, 'total': total})
+    return render(request, 'orders/payment.html', {
+        'items': items,
+        'total': total,
+        'pickup_time': pickup_time,
+        'pickup_asap': pickup_asap,
+        'wait': wait,
+    })
 
 
 def order_confirmation(request, order_id):
