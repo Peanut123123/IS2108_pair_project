@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html>
+<head><title>Ingredient</title></head>
+<body>
+  <p><a href="{% url 'inventory:ingredient_list' %}">&larr; Inventory</a></p>
+  <h1>{% if object %}Edit {{ object.name }}{% else %}Add ingredient{% endif %}</h1>
+  <p>Stock starts at 0. Use Restock to add stock.</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Save</button>
+  </form>
+</body>
+</html>

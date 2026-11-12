@@ -7,6 +7,7 @@
   <p><a href="{% url 'menu:dish_list' %}">Manage menu</a></p>
   <p><a href="{% url 'adminpanel:queue' %}">Order queue</a></p>
   <p><a href="{% url 'adminpanel:customer_list' %}">Customers</a></p>
+  <p><a href="{% url 'inventory:ingredient_list' %}">Inventory</a></p>
   <form method="post" action="{% url 'adminpanel:logout' %}">
     {% csrf_token %}
     <button type="submit">Log out</button>
