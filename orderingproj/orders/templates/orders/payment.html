@@ -27,6 +27,11 @@
       </div>
     </div>
 
+    <p>
+      Pickup: <strong>{% if pickup_asap %}as soon as possible (around {{ pickup_time|date:"g:i a" }}, ~{{ wait }} min){% else %}{{ pickup_time|date:"g:i a" }}{% endif %}</strong>
+      · <a href="{% url 'checkout' %}">change</a>
+    </p>
+
     <div class="alert alert-info py-2">This is a demo: no real payment is taken.</div>
 
     <form method="post" onsubmit="this.querySelector('button').disabled = true;">
