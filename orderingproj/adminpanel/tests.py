@@ -4,6 +4,7 @@ from django.utils import timezone
 from django.test import TestCase
 from django.urls import reverse
 from django.contrib.auth import get_user_model
+from accounts.models import Customer
 from orders.models import Order
 
 # Create your tests here.
@@ -115,3 +116,42 @@ class OrderQueueTests(TestCase):
         self.order.refresh_from_db()
         self.assertEqual(self.order.status, "ready")
         self.assertIsNotNone(self.order.actual_ready_at)
+
+class CustomerRecordTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.staff = User.objects.create_user("staff2", password="Staff#2026", is_staff=True)
+        self.shopper = User.objects.create_user("shopper", password="Shop#2026")
+        self.alice = Customer.objects.create(
+            user=User.objects.create_user("alice", password="Alice#2026"),
+            nickname="Alice", age=20, employment_status="student",
+        )
+        self.bob = Customer.objects.create(
+            user=User.objects.create_user("bob", password="Bob#20266"),
+            nickname="Bob", age=30, employment_status="full_time",
+        )
+        Order.objects.create(customer=self.alice, total="9.50", estimated_wait_minutes=10)
+
+    def test_staff_sees_list_with_order_count(self):
+        self.client.force_login(self.staff)
+        r = self.client.get(reverse("adminpanel:customer_list"))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Alice")
+        self.assertEqual(r.context["customers"].get(pk=self.alice.pk).order_count, 1)
+
+    def test_non_staff_redirected(self):
+        self.client.force_login(self.shopper)
+        r = self.client.get(reverse("adminpanel:customer_list"))
+        self.assertEqual(r.status_code, 302)
+
+    def test_search_filters_by_nickname(self):
+        self.client.force_login(self.staff)
+        r = self.client.get(reverse("adminpanel:customer_list"), {"q": "ali"})
+        self.assertContains(r, "Alice")
+        self.assertNotContains(r, "Bob")
+
+    def test_detail_shows_order_history(self):
+        self.client.force_login(self.staff)
+        r = self.client.get(reverse("adminpanel:customer_detail", args=[self.alice.pk]))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "9.50")

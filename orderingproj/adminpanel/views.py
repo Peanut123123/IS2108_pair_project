@@ -7,6 +7,8 @@ from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import reverse_lazy
 from .forms import StaffLoginForm
 from orders.models import Order
+from django.db.models import Count, Q
+from accounts.models import Customer
 
 # Create your views here.
 staff_required = user_passes_test(
@@ -69,3 +71,21 @@ def advance_order(request, pk):
         order.status = next_status
         order.save(update_fields=["status"])
     return redirect("adminpanel:queue")
+
+@staff_required
+def customer_list(request):
+    q = request.GET.get("q", "").strip()
+    customers = Customer.objects.select_related("user").annotate(order_count=Count("orders"))
+    if q:
+        customers = customers.filter(
+            Q(nickname__icontains=q) | Q(user__username__icontains=q)
+        )
+    customers = customers.order_by("-created_at")
+    return render(request, "adminpanel/customer_list.html", {"customers": customers, "q": q})
+
+
+@staff_required
+def customer_detail(request, pk):
+    customer = get_object_or_404(Customer.objects.select_related("user"), pk=pk)
+    orders = customer.orders.order_by("-placed_at")
+    return render(request, "adminpanel/customer_detail.html", {"customer": customer, "orders": orders})
