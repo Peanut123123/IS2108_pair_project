@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     'accounts',
     'adminpanel',
     'menu',
+    'inventory',
 ]
 
 MIDDLEWARE = [
