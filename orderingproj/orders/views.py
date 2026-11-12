@@ -17,6 +17,7 @@ from menu.models import Dish
 
 from . import ml
 from .forms import GuestPhoneForm
+from .recommendations import recommend_for
 from .models import Order, OrderItem, OrderItemChoice
 
 MAX_QUANTITY = 20
@@ -189,11 +190,17 @@ def refresh_item(item):
 
 
 def menu(request):
-    dishes = Dish.objects.filter(is_available=True)
+    dishes = list(Dish.objects.filter(is_available=True))
+    # SF-12: the recommended main (from order history or the M1 model) goes first.
+    recommended, reason = recommend_for(request.user)
+    if recommended is not None:
+        dishes.sort(key=lambda d: d.pk != recommended.pk)
     sections = [(label, [d for d in dishes if d.category == key]) for key, label in Dish.CATEGORY_CHOICES]
     return render(request, 'orders/orders.html', {
         'sections': [(label, items) for label, items in sections if items],
         'wait': current_wait_minutes(),
+        'recommended': recommended,
+        'recommended_reason': reason,
     })
 
 

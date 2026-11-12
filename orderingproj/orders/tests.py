@@ -7,7 +7,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from accounts.models import Customer
-from . import ml
+from . import ml, recommendations
 from menu.models import Dish, Option
 
 from .models import Order
@@ -684,3 +684,114 @@ class MenuFromDatabaseTests(TestCase):
                            'is_available': True}, group=group)
         self.assertTrue(form.is_valid(), form.errors)
         self.assertEqual(form.cleaned_data['extra_portion_price'], Decimal('0.40'))
+
+
+class RecommendationTests(TestCase):
+    """SF-12: recommend a main from the profile (new customers) or order history (3+ orders)."""
+
+    fixtures = ["menu"]
+
+    def register(self, employment_status='student', age=20, username='jia'):
+        self.client.post(reverse('accounts:register'), {
+            'nickname': username.title(), 'age': age, 'employment_status': employment_status,
+            'username': username, 'password1': 'Burrito-Lover-26', 'password2': 'Burrito-Lover-26'})
+
+    def order(self, dish_id, data, quantity=1, status='collected'):
+        self.client.post(reverse('customise', args=[dish_id]), data)
+        for _ in range(quantity - 1):
+            self.client.post(reverse('update_quantity', args=[0]), {'action': 'increase'})
+        self.client.post(reverse('payment'))
+        Order.objects.filter(pk=Order.objects.latest('pk').pk).update(status=status)
+
+    def burrito(self, quantity=1, **kw):
+        self.order(1, {'Wrap': 'Flour', 'Protein': 'Chicken'}, quantity, **kw)
+
+    def kebab(self, quantity=1, **kw):
+        self.order(2, {'Bread': 'Pita', 'Meat': 'Chicken'}, quantity, **kw)
+
+    def rice_bowl(self, quantity=1, **kw):
+        self.order(3, {'Base': 'White Rice', 'Protein': 'Chicken'}, quantity, **kw)
+
+    def recommendation(self):
+        response = self.client.get(reverse('menu'))
+        rec = response.context['recommended']
+        return (rec.name if rec else None), response.context['recommended_reason'], response
+
+    def test_saved_model_loads_and_predicts_a_dish(self):
+        bundle = recommendations.load_model()
+        self.assertIsNotNone(bundle, f'Model file missing: {recommendations.MODEL_PATH}')
+        self.assertEqual(bundle['dishes'], ['Burrito', 'Kebab', 'Rice Bowl'])
+
+    def test_new_customer_gets_a_profile_based_recommendation(self):
+        self.register('student', 20)
+        name, reason, response = self.recommendation()
+        self.assertEqual((name, reason), ('Kebab', 'profile'))      # the trained tree: students -> Kebab
+        self.assertContains(response, 'Recommended for you')
+        self.assertContains(response, 'Based on your profile')
+        mains = dict(response.context['sections'])['Main']
+        self.assertEqual(mains[0].name, 'Kebab')                     # moved to the top of the mains
+
+    def test_profile_prediction_follows_the_model(self):
+        self.register('retired', 70)
+        self.assertEqual(self.recommendation()[:2], ('Rice Bowl', 'profile'))
+
+    def test_two_orders_still_use_the_profile(self):
+        self.register('student', 20)
+        self.burrito(); self.burrito()
+        self.assertEqual(self.recommendation()[:2], ('Kebab', 'profile'))
+
+    def test_three_orders_switch_to_order_history(self):
+        self.register('student', 20)
+        self.burrito(); self.burrito(); self.rice_bowl()
+        name, reason, response = self.recommendation()
+        self.assertEqual((name, reason), ('Burrito', 'history'))
+        self.assertContains(response, 'Based on your past orders')
+
+    def test_history_counts_quantities(self):
+        self.register('student', 20)
+        self.burrito(); self.burrito(); self.rice_bowl(quantity=3)
+        self.assertEqual(self.recommendation()[:2], ('Rice Bowl', 'history'))
+
+    def test_history_tie_goes_to_most_recent(self):
+        self.register('student', 20)
+        self.burrito(); self.rice_bowl(); self.kebab()
+        self.assertEqual(self.recommendation()[:2], ('Kebab', 'history'))
+
+    def test_cancelled_orders_do_not_count(self):
+        self.register('retired', 70)
+        self.burrito(); self.burrito(); self.burrito(status='cancelled')
+        self.assertEqual(self.recommendation()[:2], ('Rice Bowl', 'profile'))
+
+    def test_sides_and_drinks_are_not_recommended_from_history(self):
+        self.register('student', 20)
+        for _ in range(3):
+            self.order(4, {}, quantity=2)          # fries only
+        self.assertEqual(self.recommendation()[:2], ('Kebab', 'profile'))
+
+    def test_sold_out_dish_is_not_recommended(self):
+        self.register('student', 20)
+        Dish.objects.filter(name='Kebab').update(is_available=False)
+        self.assertEqual(self.recommendation()[:2], (None, None))
+
+    def test_guests_get_no_recommendation(self):
+        name, reason, response = self.recommendation()
+        self.assertIsNone(name)
+        self.assertNotContains(response, 'Recommended for you')
+
+    def test_staff_get_no_recommendation(self):
+        from django.contrib.auth.models import User
+        staff = User.objects.create_user('staff1', password='Staff#2026', is_staff=True)
+        self.client.force_login(staff)
+        self.assertEqual(self.recommendation()[:2], (None, None))
+
+    def test_missing_model_means_no_profile_recommendation_but_history_still_works(self):
+        self.register('student', 20)
+        with mock.patch.object(recommendations, '_bundle', None), \
+                mock.patch.object(recommendations, '_load_failed', True):
+            self.assertEqual(self.recommendation()[:2], (None, None))
+            self.burrito(); self.burrito(); self.burrito()
+            self.assertEqual(self.recommendation()[:2], ('Burrito', 'history'))
+
+    def test_features_match_the_notebook(self):
+        row = recommendations.build_features(30, 'full_time', ['student', 'full_time', 'retired'])
+        self.assertEqual(row, {'age': 30, 'emp_student': 0, 'emp_full_time': 1, 'emp_retired': 0})

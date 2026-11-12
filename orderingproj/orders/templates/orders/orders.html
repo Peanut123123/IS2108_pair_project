@@ -20,8 +20,12 @@
         <div class="row g-3">
             {% for dish in dishes %}
             <div class="col-md-4">
-                <div class="card h-100">
+                <div class="card h-100{% if dish.pk == recommended.pk %} border-success border-2{% endif %}">
                     <div class="card-body">
+                        {% if dish.pk == recommended.pk %}
+                        <span class="badge text-bg-success mb-2">Recommended for you</span>
+                        <p class="small text-muted mb-1">{% if recommended_reason == 'history' %}Based on your past orders{% else %}Based on your profile{% endif %}</p>
+                        {% endif %}
                         <h5 class="card-title">{{ dish.name }}</h5>
                         {% if dish.description %}<p class="card-text small text-muted">{{ dish.description }}</p>{% endif %}
                         <p class="card-text">${{ dish.base_price }} · ~{{ dish.prep_time_minutes }} min</p>
