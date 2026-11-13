@@ -457,3 +457,54 @@ class OrderAdminTests(TestCase):
         self.client.force_login(self.staff)
         r = self.client.get(reverse("adminpanel:order_cancel", args=[order.pk]))
         self.assertEqual(r.status_code, 405)
+
+class PredictionAccuracyTests(TestCase):
+    """AD-11: M3 estimated wait vs actual ready time."""
+
+    def setUp(self):
+        User = get_user_model()
+        self.staff = User.objects.create_user("staff_a", password="Staff#2026", is_staff=True)
+        self.customer = User.objects.create_user("cust_a", password="Cust#2026")
+        self.base = timezone.now() - timedelta(hours=1)
+
+    def ready_order(self, predicted, actual_minutes, asap=True):
+        order = Order.objects.create(total="9.00", estimated_wait_minutes=predicted, pickup_asap=asap)
+        Order.objects.filter(pk=order.pk).update(
+            placed_at=self.base, actual_ready_at=self.base + timedelta(minutes=actual_minutes))
+        return order
+
+    def test_requires_staff(self):
+        self.client.force_login(self.customer)
+        r = self.client.get(reverse("adminpanel:prediction_accuracy"))
+        self.assertEqual(r.status_code, 302)
+
+    def test_empty_state(self):
+        self.client.force_login(self.staff)
+        r = self.client.get(reverse("adminpanel:prediction_accuracy"))
+        self.assertEqual(r.status_code, 200)
+        self.assertIsNone(r.context["summary"])
+        self.assertContains(r, "nothing to measure")
+
+    def test_summary_numbers(self):
+        self.ready_order(predicted=10, actual_minutes=14)   # error +4
+        self.ready_order(predicted=12, actual_minutes=10)   # error -2
+        self.client.force_login(self.staff)
+        r = self.client.get(reverse("adminpanel:prediction_accuracy"))
+        summary = r.context["summary"]
+        self.assertEqual(summary["count"], 2)
+        self.assertEqual(summary["mae"], 3.0)    # (4 + 2) / 2
+        self.assertEqual(summary["bias"], 1.0)   # (4 - 2) / 2
+
+    def test_orders_not_ready_are_excluded(self):
+        self.ready_order(predicted=10, actual_minutes=12)
+        Order.objects.create(total="9.00", estimated_wait_minutes=10)   # never marked ready
+        self.client.force_login(self.staff)
+        r = self.client.get(reverse("adminpanel:prediction_accuracy"))
+        self.assertEqual(r.context["summary"]["count"], 1)
+
+    def test_scheduled_orders_are_excluded(self):
+        self.ready_order(predicted=10, actual_minutes=12)
+        self.ready_order(predicted=10, actual_minutes=90, asap=False)
+        self.client.force_login(self.staff)
+        r = self.client.get(reverse("adminpanel:prediction_accuracy"))
+        self.assertEqual(r.context["summary"]["count"], 1)

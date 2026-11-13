@@ -221,3 +221,26 @@ def order_refund(request, pk):
     else:
         messages.error(request, "Only a collected, paid order can be refunded.")
     return redirect("adminpanel:order_detail", pk=order.pk)
+
+@staff_required
+def prediction_accuracy(request):
+    """AD-11: compare M3's estimated wait with how long orders really took (ASAP orders only)."""
+    orders = Order.objects.filter(actual_ready_at__isnull=False, pickup_asap=True).order_by("-placed_at")
+    rows = []
+    for order in orders:
+        actual = order.actual_ready_minutes
+        rows.append({
+            "order": order,
+            "predicted": order.estimated_wait_minutes,
+            "actual": actual,
+            "error": round(actual - order.estimated_wait_minutes, 1),  # positive = took longer than predicted
+        })
+    summary = None
+    if rows:
+        count = len(rows)
+        summary = {
+            "count": count,
+            "mae": round(sum(abs(r["error"]) for r in rows) / count, 1),
+            "bias": round(sum(r["error"] for r in rows) / count, 1),
+        }
+    return render(request, "adminpanel/prediction_accuracy.html", {"rows": rows, "summary": summary})

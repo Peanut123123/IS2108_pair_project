@@ -22,4 +22,5 @@ urlpatterns = [
     path('reviews/<int:pk>/toggle/', views.review_toggle_visible, name='review_toggle_visible'),
     path('support/', views.support_list, name='support_list'),
     path('support/<int:pk>/', views.support_detail, name='support_detail'),
+    path('accuracy/', views.prediction_accuracy, name='prediction_accuracy'),
 ]
