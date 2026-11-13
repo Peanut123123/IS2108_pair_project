@@ -15,7 +15,7 @@
     <li>
       {{ item.quantity }} x {{ item.dish_name }}
       {% for c in item.choices.all %}
-        <br>&nbsp;&nbsp;{{ c.group_name }}: {{ c.option_name }}
+        <br>&nbsp;&nbsp;{{ c.group_name }}: {{ c.option_name }}{% if c.quantity > 1 %} ×{{ c.quantity }}{% endif %}
       {% endfor %}
     </li>
   {% endfor %}
