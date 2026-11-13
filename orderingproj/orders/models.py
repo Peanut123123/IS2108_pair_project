@@ -134,3 +134,75 @@ class Review(models.Model):
 
     def __str__(self):
         return f'Order #{self.order.order_number}: {self.rating}/5'
+
+
+class SupportRequest(models.Model):
+    """After-sale support request on a collected order (SF-15).
+
+    The customer picks a category, the item it is about (or the whole order)
+    and describes the problem. Staff reply and resolve it in the admin panel
+    (AD-10): set staff_reply, resolution and status = 'resolved'.
+    """
+
+    MISSING_ITEM = 'missing_item'
+    WRONG_ITEM = 'wrong_item'
+    QUALITY = 'quality'
+    OTHER = 'other'
+    CATEGORY_CHOICES = [
+        (MISSING_ITEM, 'Missing item'),
+        (WRONG_ITEM, 'Wrong item'),
+        (QUALITY, 'Quality problem'),
+        (OTHER, 'Other'),
+    ]
+
+    PENDING = 'pending'
+    RESOLVED = 'resolved'
+    STATUS_CHOICES = [
+        (PENDING, 'Pending'),
+        (RESOLVED, 'Resolved'),
+    ]
+
+    RESOLUTION_CHOICES = [
+        ('refund', 'Refund'),
+        ('replacement', 'Replacement'),
+        ('no_action', 'No action needed'),
+    ]
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name='support_requests')
+    item = models.ForeignKey(
+        OrderItem, on_delete=models.SET_NULL, null=True, blank=True, related_name='support_requests',
+        help_text='The item the problem is about. Empty means the whole order.',
+    )
+    category = models.CharField(max_length=20, choices=CATEGORY_CHOICES)
+    other_detail = models.CharField(
+        max_length=100, blank=True,
+        help_text='Short description of the problem type, required when the category is Other.',
+    )
+    description = models.TextField(max_length=1000, help_text='What went wrong, in the customer\'s words.')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=PENDING)
+    staff_reply = models.TextField(blank=True, help_text='Shown to the customer.')
+    resolution = models.CharField(max_length=20, choices=RESOLUTION_CHOICES, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def save(self, *args, **kwargs):
+        # Record when the request is first resolved, whichever view resolves it.
+        if self.status == self.RESOLVED and self.resolved_at is None:
+            self.resolved_at = timezone.now()
+            update_fields = kwargs.get('update_fields')
+            if update_fields is not None:
+                kwargs['update_fields'] = set(update_fields) | {'resolved_at'}
+        super().save(*args, **kwargs)
+
+    @property
+    def category_label(self):
+        """'Other: arrived late' for Other, otherwise the category name."""
+        if self.category == self.OTHER and self.other_detail:
+            return f'Other: {self.other_detail}'
+        return self.get_category_display()
+
+    def __str__(self):
+        return f'Order #{self.order.order_number}: {self.category_label} ({self.get_status_display()})'

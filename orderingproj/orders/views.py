@@ -16,9 +16,9 @@ from django.views.decorators.http import require_POST
 from menu.models import Dish
 
 from . import ml
-from .forms import GuestPhoneForm, ReviewForm
+from .forms import GuestPhoneForm, ReviewForm, SupportRequestForm
 from .recommendations import recommend_for
-from .models import Order, OrderItem, OrderItemChoice, Review
+from .models import Order, OrderItem, OrderItemChoice, Review, SupportRequest
 
 MAX_QUANTITY = 20
 MAX_PORTIONS_PER_OPTION = 3    # e.g. at most 3 portions of chicken in one item
@@ -618,6 +618,49 @@ def review_order(request, order_id):
         form = ReviewForm()
 
     return render(request, 'orders/review.html', {'order': order, 'review': existing, 'form': form})
+
+
+
+def support_requests(request, order_id):
+    """SF-15: the support requests raised on an order, with their status
+    (pending / resolved) and any reply from staff."""
+    order = get_object_or_404(Order, pk=order_id)
+    if not can_view_order(request, order):
+        return redirect('menu')
+    return render(request, 'orders/support_requests.html', {
+        'order': order,
+        'requests': order.support_requests.select_related('item'),
+    })
+
+
+def report_problem(request, order_id):
+    """SF-15: report a problem with a collected order: category (missing item,
+    wrong item, quality problem or other with a short description), the item
+    it is about, and what went wrong."""
+    order = get_object_or_404(Order.objects.prefetch_related('items'), pk=order_id)
+    if not can_view_order(request, order):
+        return redirect('menu')
+    if order.status != 'collected':
+        messages.info(request, 'You can report a problem once you have collected your order.')
+        return redirect('order_tracking', order_id=order.pk)
+
+    if request.method == 'POST':
+        form = SupportRequestForm(request.POST, order=order)
+        if form.is_valid():
+            category = form.cleaned_data['category']
+            SupportRequest.objects.create(
+                order=order,
+                item=form.selected_item(),
+                category=category,
+                other_detail=form.cleaned_data['other_detail'].strip() if category == SupportRequest.OTHER else '',
+                description=form.cleaned_data['description'].strip(),
+            )
+            messages.success(request, "Thanks for letting us know. We'll look into it and reply here.")
+            return redirect('support_requests', order_id=order.pk)
+    else:
+        form = SupportRequestForm(order=order)
+
+    return render(request, 'orders/report_problem.html', {'order': order, 'form': form})
 
 
 HISTORY_LIMIT = 10
