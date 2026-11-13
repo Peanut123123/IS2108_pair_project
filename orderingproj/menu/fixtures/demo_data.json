@@ -1,0 +1,3030 @@
+[
+{
+  "model": "menu.dish",
+  "pk": 3,
+  "fields": {
+    "name": "Kebab",
+    "description": "Flame-grilled [Protein] served in a soft, warm pita pocket. Loaded to order with your pick of crisp veggies, pickles, and house-made sauces.",
+    "category": "main",
+    "base_price": "6.00",
+    "prep_time_minutes": 4,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.dish",
+  "pk": 4,
+  "fields": {
+    "name": "Daily Bowl",
+    "description": "Hot, flame-grilled kebab meat served over a bed of crisp greens. Customized your way with fresh toppings and house-made dressings.",
+    "category": "main",
+    "base_price": "8.00",
+    "prep_time_minutes": 4,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.dish",
+  "pk": 5,
+  "fields": {
+    "name": "Burrito",
+    "description": "Juicy, flame-grilled kebab meat rolled tightly in a warm flour tortilla. Packed to order with your choice of rice, crisp fillings, and bold sauces.",
+    "category": "main",
+    "base_price": "7.50",
+    "prep_time_minutes": 4,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.dish",
+  "pk": 6,
+  "fields": {
+    "name": "Quesadilla",
+    "description": "Crispy on the outside, cheesy and packed on the inside. Flame-grilled protein toasted with melted cheese and your pick of fillings.",
+    "category": "main",
+    "base_price": "8.50",
+    "prep_time_minutes": 6,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.optiongroup",
+  "pk": 4,
+  "fields": {
+    "dish": 3,
+    "name": "Wrap",
+    "min_choices": 1,
+    "max_choices": 1,
+    "max_portions": null
+  }
+},
+{
+  "model": "menu.optiongroup",
+  "pk": 5,
+  "fields": {
+    "dish": 3,
+    "name": "Main",
+    "min_choices": 1,
+    "max_choices": 1,
+    "max_portions": 2
+  }
+},
+{
+  "model": "menu.optiongroup",
+  "pk": 6,
+  "fields": {
+    "dish": 3,
+    "name": "Base",
+    "min_choices": 1,
+    "max_choices": 5,
+    "max_portions": null
+  }
+},
+{
+  "model": "menu.optiongroup",
+  "pk": 7,
+  "fields": {
+    "dish": 3,
+    "name": "Sauces",
+    "min_choices": 1,
+    "max_choices": 2,
+    "max_portions": null
+  }
+},
+{
+  "model": "menu.optiongroup",
+  "pk": 8,
+  "fields": {
+    "dish": 5,
+    "name": "Wrap",
+    "min_choices": 1,
+    "max_choices": 1,
+    "max_portions": null
+  }
+},
+{
+  "model": "menu.optiongroup",
+  "pk": 9,
+  "fields": {
+    "dish": 5,
+    "name": "Main",
+    "min_choices": 1,
+    "max_choices": 1,
+    "max_portions": 2
+  }
+},
+{
+  "model": "menu.optiongroup",
+  "pk": 10,
+  "fields": {
+    "dish": 5,
+    "name": "Base",
+    "min_choices": 1,
+    "max_choices": 3,
+    "max_portions": null
+  }
+},
+{
+  "model": "menu.optiongroup",
+  "pk": 11,
+  "fields": {
+    "dish": 5,
+    "name": "Sauces",
+    "min_choices": 1,
+    "max_choices": 2,
+    "max_portions": null
+  }
+},
+{
+  "model": "menu.optiongroup",
+  "pk": 12,
+  "fields": {
+    "dish": 5,
+    "name": "Topping",
+    "min_choices": 1,
+    "max_choices": 5,
+    "max_portions": null
+  }
+},
+{
+  "model": "menu.optiongroup",
+  "pk": 13,
+  "fields": {
+    "dish": 4,
+    "name": "Main",
+    "min_choices": 1,
+    "max_choices": 1,
+    "max_portions": 2
+  }
+},
+{
+  "model": "menu.optiongroup",
+  "pk": 14,
+  "fields": {
+    "dish": 4,
+    "name": "Base",
+    "min_choices": 1,
+    "max_choices": 5,
+    "max_portions": null
+  }
+},
+{
+  "model": "menu.optiongroup",
+  "pk": 15,
+  "fields": {
+    "dish": 4,
+    "name": "Sauces",
+    "min_choices": 1,
+    "max_choices": 2,
+    "max_portions": null
+  }
+},
+{
+  "model": "menu.optiongroup",
+  "pk": 16,
+  "fields": {
+    "dish": 4,
+    "name": "Topping",
+    "min_choices": 1,
+    "max_choices": 5,
+    "max_portions": null
+  }
+},
+{
+  "model": "menu.optiongroup",
+  "pk": 17,
+  "fields": {
+    "dish": 6,
+    "name": "Main",
+    "min_choices": 1,
+    "max_choices": 1,
+    "max_portions": 2
+  }
+},
+{
+  "model": "menu.optiongroup",
+  "pk": 18,
+  "fields": {
+    "dish": 6,
+    "name": "Wrap",
+    "min_choices": 1,
+    "max_choices": 1,
+    "max_portions": null
+  }
+},
+{
+  "model": "menu.optiongroup",
+  "pk": 19,
+  "fields": {
+    "dish": 6,
+    "name": "Base",
+    "min_choices": 1,
+    "max_choices": 3,
+    "max_portions": null
+  }
+},
+{
+  "model": "menu.optiongroup",
+  "pk": 20,
+  "fields": {
+    "dish": 6,
+    "name": "Sauces",
+    "min_choices": 0,
+    "max_choices": 1,
+    "max_portions": null
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 4,
+  "fields": {
+    "group": 4,
+    "name": "Regular",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 5,
+  "fields": {
+    "group": 4,
+    "name": "Wholemeal",
+    "extra_price": "0.30",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 6,
+  "fields": {
+    "group": 5,
+    "name": "Chicken",
+    "extra_price": "0.00",
+    "extra_portion_price": "1.50",
+    "allow_extra_portions": true,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 7,
+  "fields": {
+    "group": 5,
+    "name": "Beef",
+    "extra_price": "0.50",
+    "extra_portion_price": "1.50",
+    "allow_extra_portions": true,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 8,
+  "fields": {
+    "group": 5,
+    "name": "Ultimate (Beef & Chicken)",
+    "extra_price": "1.50",
+    "extra_portion_price": "2.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 9,
+  "fields": {
+    "group": 6,
+    "name": "Lettuce",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 10,
+  "fields": {
+    "group": 6,
+    "name": "Cabbage",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 11,
+  "fields": {
+    "group": 6,
+    "name": "Onions",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 12,
+  "fields": {
+    "group": 6,
+    "name": "Tomatoes",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 13,
+  "fields": {
+    "group": 6,
+    "name": "Cucumbers",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 14,
+  "fields": {
+    "group": 6,
+    "name": "No Base",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 15,
+  "fields": {
+    "group": 7,
+    "name": "Roasted Sesame",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 16,
+  "fields": {
+    "group": 7,
+    "name": "Honey Mustard",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 17,
+  "fields": {
+    "group": 7,
+    "name": "Smoky BBQ",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 18,
+  "fields": {
+    "group": 7,
+    "name": "Sweet Thai",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 19,
+  "fields": {
+    "group": 7,
+    "name": "Habanero",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 20,
+  "fields": {
+    "group": 7,
+    "name": "Mayo Cucumber",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 21,
+  "fields": {
+    "group": 7,
+    "name": "Wasabi Mayo",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 22,
+  "fields": {
+    "group": 7,
+    "name": "Mayonnaise",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 23,
+  "fields": {
+    "group": 7,
+    "name": "Yuzu Sesame",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 24,
+  "fields": {
+    "group": 7,
+    "name": "No Sauce",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 25,
+  "fields": {
+    "group": 8,
+    "name": "Regular",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 26,
+  "fields": {
+    "group": 8,
+    "name": "Wholemeal",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 27,
+  "fields": {
+    "group": 9,
+    "name": "Chicken",
+    "extra_price": "0.00",
+    "extra_portion_price": "1.50",
+    "allow_extra_portions": true,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 28,
+  "fields": {
+    "group": 9,
+    "name": "Beef",
+    "extra_price": "0.50",
+    "extra_portion_price": "1.50",
+    "allow_extra_portions": true,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 29,
+  "fields": {
+    "group": 9,
+    "name": "Ultimate (Beef & Chicken)",
+    "extra_price": "1.50",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 30,
+  "fields": {
+    "group": 10,
+    "name": "Lettuce",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 31,
+  "fields": {
+    "group": 10,
+    "name": "Tomato Salsa",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 32,
+  "fields": {
+    "group": 10,
+    "name": "Sour Cream",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 33,
+  "fields": {
+    "group": 10,
+    "name": "No Base",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 34,
+  "fields": {
+    "group": 12,
+    "name": "Butter Corn",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 35,
+  "fields": {
+    "group": 12,
+    "name": "Adobo Black Beans",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 36,
+  "fields": {
+    "group": 12,
+    "name": "Cilantro Rice",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 37,
+  "fields": {
+    "group": 12,
+    "name": "Couscous",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 38,
+  "fields": {
+    "group": 12,
+    "name": "Mashed Potatoes",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 39,
+  "fields": {
+    "group": 11,
+    "name": "Roasted Sesame",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 40,
+  "fields": {
+    "group": 11,
+    "name": "Honey Mustard",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 41,
+  "fields": {
+    "group": 11,
+    "name": "Smoky BBQ",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 42,
+  "fields": {
+    "group": 11,
+    "name": "Sweet Thai",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 43,
+  "fields": {
+    "group": 11,
+    "name": "Habanero",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 44,
+  "fields": {
+    "group": 11,
+    "name": "Mayo Cucumber",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 45,
+  "fields": {
+    "group": 11,
+    "name": "Wasabi Mayo",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 46,
+  "fields": {
+    "group": 11,
+    "name": "Mayonnaise",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 47,
+  "fields": {
+    "group": 11,
+    "name": "Yuzu Sesame",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 48,
+  "fields": {
+    "group": 11,
+    "name": "No Sauce",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 49,
+  "fields": {
+    "group": 13,
+    "name": "Chicken",
+    "extra_price": "0.00",
+    "extra_portion_price": "1.50",
+    "allow_extra_portions": true,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 50,
+  "fields": {
+    "group": 16,
+    "name": "Cranberry Macaroni",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 51,
+  "fields": {
+    "group": 16,
+    "name": "Black Pepper Quinoa",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 52,
+  "fields": {
+    "group": 16,
+    "name": "Sautéed Brussels Sprouts",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 53,
+  "fields": {
+    "group": 16,
+    "name": "Smoky Egg Mayo",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 54,
+  "fields": {
+    "group": 16,
+    "name": "Beetroot",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 55,
+  "fields": {
+    "group": 16,
+    "name": "Seaweed Salad",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 56,
+  "fields": {
+    "group": 16,
+    "name": "Broccoli",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 57,
+  "fields": {
+    "group": 16,
+    "name": "Soba",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 58,
+  "fields": {
+    "group": 16,
+    "name": "Edamame",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 59,
+  "fields": {
+    "group": 16,
+    "name": "Butter Corn",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 60,
+  "fields": {
+    "group": 16,
+    "name": "Cilantro Rice",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 61,
+  "fields": {
+    "group": 16,
+    "name": "Couscous",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 62,
+  "fields": {
+    "group": 16,
+    "name": "Mashed Potatoes",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 63,
+  "fields": {
+    "group": 16,
+    "name": "Adobo Black Beans",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 64,
+  "fields": {
+    "group": 15,
+    "name": "Roasted Sesame",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 65,
+  "fields": {
+    "group": 15,
+    "name": "Honey Mustard",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 66,
+  "fields": {
+    "group": 15,
+    "name": "Smoky BBQ",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 67,
+  "fields": {
+    "group": 15,
+    "name": "Sweet Thai",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 68,
+  "fields": {
+    "group": 15,
+    "name": "Habanero",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 69,
+  "fields": {
+    "group": 15,
+    "name": "Mayo Cucumber",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 70,
+  "fields": {
+    "group": 15,
+    "name": "Wasabi Mayo",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 71,
+  "fields": {
+    "group": 15,
+    "name": "Mayonnaise",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 72,
+  "fields": {
+    "group": 15,
+    "name": "Yuzu Sesame",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 73,
+  "fields": {
+    "group": 15,
+    "name": "No Sauce",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 74,
+  "fields": {
+    "group": 14,
+    "name": "Lettuce",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 75,
+  "fields": {
+    "group": 14,
+    "name": "Cabbage",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 76,
+  "fields": {
+    "group": 14,
+    "name": "Onions",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 77,
+  "fields": {
+    "group": 14,
+    "name": "Tomatoes",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 78,
+  "fields": {
+    "group": 14,
+    "name": "Cucumbers",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 79,
+  "fields": {
+    "group": 14,
+    "name": "No Base",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 80,
+  "fields": {
+    "group": 13,
+    "name": "Beef",
+    "extra_price": "0.50",
+    "extra_portion_price": "1.50",
+    "allow_extra_portions": true,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 81,
+  "fields": {
+    "group": 13,
+    "name": "Ultimate (Beef & Chicken)",
+    "extra_price": "1.50",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 82,
+  "fields": {
+    "group": 20,
+    "name": "Roasted Sesame",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 83,
+  "fields": {
+    "group": 20,
+    "name": "Honey Mustard",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 84,
+  "fields": {
+    "group": 20,
+    "name": "Smoky BBQ",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 85,
+  "fields": {
+    "group": 20,
+    "name": "Sweet Thai",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 86,
+  "fields": {
+    "group": 20,
+    "name": "Habanero",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 87,
+  "fields": {
+    "group": 20,
+    "name": "Mayo Cucumber",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 88,
+  "fields": {
+    "group": 20,
+    "name": "Wasabi Mayo",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 89,
+  "fields": {
+    "group": 20,
+    "name": "Mayonnaise",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 90,
+  "fields": {
+    "group": 20,
+    "name": "Yuzu Sesame",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 91,
+  "fields": {
+    "group": 20,
+    "name": "No Sauce",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 92,
+  "fields": {
+    "group": 19,
+    "name": "Lettuce",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 93,
+  "fields": {
+    "group": 19,
+    "name": "Tomato Salsa",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 94,
+  "fields": {
+    "group": 19,
+    "name": "Sour Cream",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 95,
+  "fields": {
+    "group": 19,
+    "name": "No Base",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 96,
+  "fields": {
+    "group": 18,
+    "name": "Regular",
+    "extra_price": "0.00",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 97,
+  "fields": {
+    "group": 18,
+    "name": "Wholemeal",
+    "extra_price": "0.30",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 98,
+  "fields": {
+    "group": 17,
+    "name": "Chicken",
+    "extra_price": "0.00",
+    "extra_portion_price": "1.50",
+    "allow_extra_portions": true,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 99,
+  "fields": {
+    "group": 17,
+    "name": "Beef",
+    "extra_price": "0.50",
+    "extra_portion_price": "1.50",
+    "allow_extra_portions": true,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.option",
+  "pk": 100,
+  "fields": {
+    "group": 17,
+    "name": "Ultimate (Beef & Chicken)",
+    "extra_price": "1.50",
+    "extra_portion_price": "0.00",
+    "allow_extra_portions": false,
+    "is_available": true
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 1,
+  "fields": {
+    "name": "Foil wrap",
+    "unit": "pcs",
+    "stock_quantity": "200.00",
+    "low_stock_threshold": "20.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 2,
+  "fields": {
+    "name": "Flour tortilla",
+    "unit": "pcs",
+    "stock_quantity": "100.00",
+    "low_stock_threshold": "10.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 3,
+  "fields": {
+    "name": "Wholemeal tortilla",
+    "unit": "pcs",
+    "stock_quantity": "100.00",
+    "low_stock_threshold": "10.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 4,
+  "fields": {
+    "name": "Chicken (cooked)",
+    "unit": "g",
+    "stock_quantity": "5000.00",
+    "low_stock_threshold": "500.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 5,
+  "fields": {
+    "name": "Beef (cooked)",
+    "unit": "g",
+    "stock_quantity": "5000.00",
+    "low_stock_threshold": "500.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 6,
+  "fields": {
+    "name": "Lettuce",
+    "unit": "g",
+    "stock_quantity": "2000.00",
+    "low_stock_threshold": "200.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 7,
+  "fields": {
+    "name": "Takeaway box",
+    "unit": "pcs",
+    "stock_quantity": "200.00",
+    "low_stock_threshold": "20.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 8,
+  "fields": {
+    "name": "Cabbage",
+    "unit": "g",
+    "stock_quantity": "2000.00",
+    "low_stock_threshold": "200.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 9,
+  "fields": {
+    "name": "Onions",
+    "unit": "g",
+    "stock_quantity": "2000.00",
+    "low_stock_threshold": "200.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 10,
+  "fields": {
+    "name": "Tomatoes",
+    "unit": "g",
+    "stock_quantity": "2000.00",
+    "low_stock_threshold": "200.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 11,
+  "fields": {
+    "name": "Cucumbers",
+    "unit": "g",
+    "stock_quantity": "2000.00",
+    "low_stock_threshold": "200.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 12,
+  "fields": {
+    "name": "Tomato salsa",
+    "unit": "g",
+    "stock_quantity": "2000.00",
+    "low_stock_threshold": "200.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 13,
+  "fields": {
+    "name": "Sour cream",
+    "unit": "g",
+    "stock_quantity": "2000.00",
+    "low_stock_threshold": "200.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 14,
+  "fields": {
+    "name": "Roasted Sesame sauce",
+    "unit": "ml",
+    "stock_quantity": "1000.00",
+    "low_stock_threshold": "100.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 15,
+  "fields": {
+    "name": "Honey Mustard sauce",
+    "unit": "ml",
+    "stock_quantity": "1000.00",
+    "low_stock_threshold": "100.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 16,
+  "fields": {
+    "name": "Smoky BBQ sauce",
+    "unit": "ml",
+    "stock_quantity": "1000.00",
+    "low_stock_threshold": "100.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 17,
+  "fields": {
+    "name": "Sweet Thai sauce",
+    "unit": "ml",
+    "stock_quantity": "1000.00",
+    "low_stock_threshold": "100.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 18,
+  "fields": {
+    "name": "Habanero sauce",
+    "unit": "ml",
+    "stock_quantity": "1000.00",
+    "low_stock_threshold": "100.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 19,
+  "fields": {
+    "name": "Mayo Cucumber sauce",
+    "unit": "ml",
+    "stock_quantity": "1000.00",
+    "low_stock_threshold": "100.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 20,
+  "fields": {
+    "name": "Wasabi Mayo sauce",
+    "unit": "ml",
+    "stock_quantity": "1000.00",
+    "low_stock_threshold": "100.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 21,
+  "fields": {
+    "name": "Mayonnaise sauce",
+    "unit": "ml",
+    "stock_quantity": "1000.00",
+    "low_stock_threshold": "100.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 22,
+  "fields": {
+    "name": "Yuzu Sesame sauce",
+    "unit": "ml",
+    "stock_quantity": "1000.00",
+    "low_stock_threshold": "100.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 23,
+  "fields": {
+    "name": "Butter corn",
+    "unit": "g",
+    "stock_quantity": "2000.00",
+    "low_stock_threshold": "200.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 24,
+  "fields": {
+    "name": "Adobo black beans",
+    "unit": "g",
+    "stock_quantity": "2000.00",
+    "low_stock_threshold": "200.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 25,
+  "fields": {
+    "name": "Cilantro rice",
+    "unit": "g",
+    "stock_quantity": "3000.00",
+    "low_stock_threshold": "300.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 26,
+  "fields": {
+    "name": "Couscous",
+    "unit": "g",
+    "stock_quantity": "2000.00",
+    "low_stock_threshold": "200.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 27,
+  "fields": {
+    "name": "Mashed potatoes",
+    "unit": "g",
+    "stock_quantity": "3000.00",
+    "low_stock_threshold": "300.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 28,
+  "fields": {
+    "name": "Cranberry macaroni",
+    "unit": "g",
+    "stock_quantity": "2000.00",
+    "low_stock_threshold": "200.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 29,
+  "fields": {
+    "name": "Black pepper quinoa",
+    "unit": "g",
+    "stock_quantity": "2000.00",
+    "low_stock_threshold": "200.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 30,
+  "fields": {
+    "name": "Beetroot",
+    "unit": "g",
+    "stock_quantity": "2000.00",
+    "low_stock_threshold": "200.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 31,
+  "fields": {
+    "name": "Broccoli",
+    "unit": "g",
+    "stock_quantity": "2000.00",
+    "low_stock_threshold": "200.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 32,
+  "fields": {
+    "name": "Edamame",
+    "unit": "g",
+    "stock_quantity": "2000.00",
+    "low_stock_threshold": "200.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 33,
+  "fields": {
+    "name": "Seaweed salad",
+    "unit": "g",
+    "stock_quantity": "2000.00",
+    "low_stock_threshold": "200.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 34,
+  "fields": {
+    "name": "Smoky egg mayo",
+    "unit": "g",
+    "stock_quantity": "2000.00",
+    "low_stock_threshold": "200.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 35,
+  "fields": {
+    "name": "Soba",
+    "unit": "g",
+    "stock_quantity": "2000.00",
+    "low_stock_threshold": "200.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 36,
+  "fields": {
+    "name": "Sautéed Brussels sprouts",
+    "unit": "g",
+    "stock_quantity": "2000.00",
+    "low_stock_threshold": "200.00"
+  }
+},
+{
+  "model": "inventory.dishingredient",
+  "pk": 1,
+  "fields": {
+    "dish": 5,
+    "ingredient": 1,
+    "quantity": "1.00"
+  }
+},
+{
+  "model": "inventory.dishingredient",
+  "pk": 2,
+  "fields": {
+    "dish": 3,
+    "ingredient": 1,
+    "quantity": "1.00"
+  }
+},
+{
+  "model": "inventory.dishingredient",
+  "pk": 3,
+  "fields": {
+    "dish": 6,
+    "ingredient": 7,
+    "quantity": "1.00"
+  }
+},
+{
+  "model": "inventory.dishingredient",
+  "pk": 4,
+  "fields": {
+    "dish": 4,
+    "ingredient": 7,
+    "quantity": "1.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 1,
+  "fields": {
+    "option": 4,
+    "ingredient": 2,
+    "quantity": "1.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 2,
+  "fields": {
+    "option": 5,
+    "ingredient": 3,
+    "quantity": "1.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 3,
+  "fields": {
+    "option": 6,
+    "ingredient": 4,
+    "quantity": "100.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 4,
+  "fields": {
+    "option": 7,
+    "ingredient": 5,
+    "quantity": "100.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 5,
+  "fields": {
+    "option": 8,
+    "ingredient": 5,
+    "quantity": "60.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 6,
+  "fields": {
+    "option": 8,
+    "ingredient": 4,
+    "quantity": "60.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 7,
+  "fields": {
+    "option": 9,
+    "ingredient": 6,
+    "quantity": "20.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 8,
+  "fields": {
+    "option": 10,
+    "ingredient": 8,
+    "quantity": "20.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 9,
+  "fields": {
+    "option": 11,
+    "ingredient": 9,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 10,
+  "fields": {
+    "option": 12,
+    "ingredient": 10,
+    "quantity": "25.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 11,
+  "fields": {
+    "option": 13,
+    "ingredient": 11,
+    "quantity": "20.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 12,
+  "fields": {
+    "option": 15,
+    "ingredient": 14,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 13,
+  "fields": {
+    "option": 16,
+    "ingredient": 15,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 14,
+  "fields": {
+    "option": 17,
+    "ingredient": 16,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 15,
+  "fields": {
+    "option": 18,
+    "ingredient": 17,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 16,
+  "fields": {
+    "option": 19,
+    "ingredient": 18,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 17,
+  "fields": {
+    "option": 20,
+    "ingredient": 19,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 18,
+  "fields": {
+    "option": 21,
+    "ingredient": 20,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 19,
+  "fields": {
+    "option": 22,
+    "ingredient": 21,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 20,
+  "fields": {
+    "option": 23,
+    "ingredient": 22,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 21,
+  "fields": {
+    "option": 25,
+    "ingredient": 2,
+    "quantity": "1.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 22,
+  "fields": {
+    "option": 26,
+    "ingredient": 3,
+    "quantity": "1.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 23,
+  "fields": {
+    "option": 27,
+    "ingredient": 4,
+    "quantity": "100.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 24,
+  "fields": {
+    "option": 28,
+    "ingredient": 5,
+    "quantity": "100.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 25,
+  "fields": {
+    "option": 29,
+    "ingredient": 5,
+    "quantity": "60.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 26,
+  "fields": {
+    "option": 29,
+    "ingredient": 4,
+    "quantity": "60.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 27,
+  "fields": {
+    "option": 30,
+    "ingredient": 6,
+    "quantity": "20.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 28,
+  "fields": {
+    "option": 31,
+    "ingredient": 12,
+    "quantity": "30.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 29,
+  "fields": {
+    "option": 32,
+    "ingredient": 13,
+    "quantity": "20.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 30,
+  "fields": {
+    "option": 34,
+    "ingredient": 23,
+    "quantity": "30.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 31,
+  "fields": {
+    "option": 35,
+    "ingredient": 24,
+    "quantity": "40.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 32,
+  "fields": {
+    "option": 36,
+    "ingredient": 25,
+    "quantity": "50.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 33,
+  "fields": {
+    "option": 37,
+    "ingredient": 26,
+    "quantity": "40.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 34,
+  "fields": {
+    "option": 38,
+    "ingredient": 27,
+    "quantity": "50.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 35,
+  "fields": {
+    "option": 39,
+    "ingredient": 14,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 36,
+  "fields": {
+    "option": 40,
+    "ingredient": 15,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 37,
+  "fields": {
+    "option": 41,
+    "ingredient": 16,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 38,
+  "fields": {
+    "option": 42,
+    "ingredient": 17,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 39,
+  "fields": {
+    "option": 43,
+    "ingredient": 18,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 40,
+  "fields": {
+    "option": 44,
+    "ingredient": 19,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 41,
+  "fields": {
+    "option": 45,
+    "ingredient": 20,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 42,
+  "fields": {
+    "option": 46,
+    "ingredient": 21,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 43,
+  "fields": {
+    "option": 47,
+    "ingredient": 22,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 44,
+  "fields": {
+    "option": 49,
+    "ingredient": 4,
+    "quantity": "100.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 45,
+  "fields": {
+    "option": 50,
+    "ingredient": 28,
+    "quantity": "50.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 46,
+  "fields": {
+    "option": 51,
+    "ingredient": 29,
+    "quantity": "50.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 47,
+  "fields": {
+    "option": 52,
+    "ingredient": 36,
+    "quantity": "40.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 48,
+  "fields": {
+    "option": 53,
+    "ingredient": 34,
+    "quantity": "40.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 49,
+  "fields": {
+    "option": 54,
+    "ingredient": 30,
+    "quantity": "30.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 50,
+  "fields": {
+    "option": 55,
+    "ingredient": 33,
+    "quantity": "30.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 51,
+  "fields": {
+    "option": 56,
+    "ingredient": 31,
+    "quantity": "40.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 52,
+  "fields": {
+    "option": 57,
+    "ingredient": 35,
+    "quantity": "50.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 53,
+  "fields": {
+    "option": 58,
+    "ingredient": 32,
+    "quantity": "30.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 54,
+  "fields": {
+    "option": 59,
+    "ingredient": 23,
+    "quantity": "30.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 55,
+  "fields": {
+    "option": 60,
+    "ingredient": 25,
+    "quantity": "50.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 56,
+  "fields": {
+    "option": 61,
+    "ingredient": 26,
+    "quantity": "40.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 57,
+  "fields": {
+    "option": 62,
+    "ingredient": 27,
+    "quantity": "50.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 58,
+  "fields": {
+    "option": 63,
+    "ingredient": 24,
+    "quantity": "40.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 59,
+  "fields": {
+    "option": 64,
+    "ingredient": 14,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 60,
+  "fields": {
+    "option": 65,
+    "ingredient": 15,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 61,
+  "fields": {
+    "option": 66,
+    "ingredient": 16,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 62,
+  "fields": {
+    "option": 67,
+    "ingredient": 17,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 63,
+  "fields": {
+    "option": 68,
+    "ingredient": 18,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 64,
+  "fields": {
+    "option": 69,
+    "ingredient": 19,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 65,
+  "fields": {
+    "option": 70,
+    "ingredient": 20,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 66,
+  "fields": {
+    "option": 71,
+    "ingredient": 21,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 67,
+  "fields": {
+    "option": 72,
+    "ingredient": 22,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 68,
+  "fields": {
+    "option": 74,
+    "ingredient": 6,
+    "quantity": "20.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 69,
+  "fields": {
+    "option": 75,
+    "ingredient": 8,
+    "quantity": "20.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 70,
+  "fields": {
+    "option": 76,
+    "ingredient": 9,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 71,
+  "fields": {
+    "option": 77,
+    "ingredient": 10,
+    "quantity": "25.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 72,
+  "fields": {
+    "option": 78,
+    "ingredient": 11,
+    "quantity": "20.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 73,
+  "fields": {
+    "option": 80,
+    "ingredient": 5,
+    "quantity": "100.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 74,
+  "fields": {
+    "option": 81,
+    "ingredient": 5,
+    "quantity": "60.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 75,
+  "fields": {
+    "option": 81,
+    "ingredient": 4,
+    "quantity": "60.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 76,
+  "fields": {
+    "option": 82,
+    "ingredient": 14,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 77,
+  "fields": {
+    "option": 83,
+    "ingredient": 15,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 78,
+  "fields": {
+    "option": 84,
+    "ingredient": 16,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 79,
+  "fields": {
+    "option": 85,
+    "ingredient": 17,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 80,
+  "fields": {
+    "option": 86,
+    "ingredient": 18,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 81,
+  "fields": {
+    "option": 87,
+    "ingredient": 19,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 82,
+  "fields": {
+    "option": 88,
+    "ingredient": 20,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 83,
+  "fields": {
+    "option": 89,
+    "ingredient": 21,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 84,
+  "fields": {
+    "option": 90,
+    "ingredient": 22,
+    "quantity": "15.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 85,
+  "fields": {
+    "option": 92,
+    "ingredient": 6,
+    "quantity": "20.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 86,
+  "fields": {
+    "option": 93,
+    "ingredient": 12,
+    "quantity": "30.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 87,
+  "fields": {
+    "option": 94,
+    "ingredient": 13,
+    "quantity": "20.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 88,
+  "fields": {
+    "option": 96,
+    "ingredient": 2,
+    "quantity": "1.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 89,
+  "fields": {
+    "option": 97,
+    "ingredient": 3,
+    "quantity": "1.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 90,
+  "fields": {
+    "option": 98,
+    "ingredient": 4,
+    "quantity": "100.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 91,
+  "fields": {
+    "option": 99,
+    "ingredient": 5,
+    "quantity": "100.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 92,
+  "fields": {
+    "option": 100,
+    "ingredient": 5,
+    "quantity": "60.00"
+  }
+},
+{
+  "model": "inventory.optioningredient",
+  "pk": 93,
+  "fields": {
+    "option": 100,
+    "ingredient": 4,
+    "quantity": "60.00"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 1,
+  "fields": {
+    "ingredient": 1,
+    "change": "200.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T16:56:17.984Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 2,
+  "fields": {
+    "ingredient": 2,
+    "change": "100.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T16:59:25.447Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 3,
+  "fields": {
+    "ingredient": 3,
+    "change": "100.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T16:59:42.959Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 4,
+  "fields": {
+    "ingredient": 4,
+    "change": "5000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:00:11.657Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 5,
+  "fields": {
+    "ingredient": 5,
+    "change": "5000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:04:58.510Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 6,
+  "fields": {
+    "ingredient": 6,
+    "change": "2000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:05:29.271Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 7,
+  "fields": {
+    "ingredient": 7,
+    "change": "200.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:05:46.684Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 8,
+  "fields": {
+    "ingredient": 8,
+    "change": "2000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:10:30.515Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 9,
+  "fields": {
+    "ingredient": 11,
+    "change": "2000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:10:34.723Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 10,
+  "fields": {
+    "ingredient": 9,
+    "change": "2000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:10:38.500Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 11,
+  "fields": {
+    "ingredient": 13,
+    "change": "2000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:10:42.596Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 12,
+  "fields": {
+    "ingredient": 12,
+    "change": "2000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:10:47.189Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 13,
+  "fields": {
+    "ingredient": 10,
+    "change": "2000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:10:51.405Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 14,
+  "fields": {
+    "ingredient": 18,
+    "change": "1000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:15:59.717Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 15,
+  "fields": {
+    "ingredient": 15,
+    "change": "1000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:16:03.203Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 16,
+  "fields": {
+    "ingredient": 19,
+    "change": "1000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:16:05.245Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 17,
+  "fields": {
+    "ingredient": 21,
+    "change": "1000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:16:07.751Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 18,
+  "fields": {
+    "ingredient": 14,
+    "change": "1000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:16:10.536Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 19,
+  "fields": {
+    "ingredient": 16,
+    "change": "1000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:16:13.821Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 20,
+  "fields": {
+    "ingredient": 17,
+    "change": "1000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:16:16.197Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 21,
+  "fields": {
+    "ingredient": 20,
+    "change": "1000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:16:19.493Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 22,
+  "fields": {
+    "ingredient": 22,
+    "change": "1000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:16:22.496Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 23,
+  "fields": {
+    "ingredient": 24,
+    "change": "2000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:22:53.761Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 24,
+  "fields": {
+    "ingredient": 30,
+    "change": "2000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:22:58.964Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 25,
+  "fields": {
+    "ingredient": 29,
+    "change": "2000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:23:02.700Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 26,
+  "fields": {
+    "ingredient": 31,
+    "change": "2000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:23:07.835Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 27,
+  "fields": {
+    "ingredient": 23,
+    "change": "2000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:23:12.403Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 28,
+  "fields": {
+    "ingredient": 25,
+    "change": "3000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:23:16.968Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 29,
+  "fields": {
+    "ingredient": 26,
+    "change": "2000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:23:20.355Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 30,
+  "fields": {
+    "ingredient": 28,
+    "change": "2000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:23:23.745Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 31,
+  "fields": {
+    "ingredient": 32,
+    "change": "2000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:23:28.117Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 32,
+  "fields": {
+    "ingredient": 27,
+    "change": "3000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:23:31.516Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 33,
+  "fields": {
+    "ingredient": 36,
+    "change": "2000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:23:43.515Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 34,
+  "fields": {
+    "ingredient": 33,
+    "change": "2000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:23:49.403Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 35,
+  "fields": {
+    "ingredient": 35,
+    "change": "2000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:23:55.349Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 36,
+  "fields": {
+    "ingredient": 34,
+    "change": "2000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-13T17:23:58.248Z"
+  }
+}
+]
