@@ -12,6 +12,7 @@
   <p><a href="{% url 'adminpanel:opening_hours' %}">Opening hours</a></p>
   <p><a href="{% url 'adminpanel:review_list' %}">Reviews</a></p>
   <p><a href="{% url 'adminpanel:support_list' %}">Support requests{% if pending_support %} ({{ pending_support }} pending){% endif %}</a></p>
+  <p><a href="{% url 'adminpanel:prediction_accuracy' %}">Prediction accuracy</a></p>
   <form method="post" action="{% url 'adminpanel:logout' %}">
     {% csrf_token %}
     <button type="submit">Log out</button>
