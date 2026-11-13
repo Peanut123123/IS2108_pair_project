@@ -6,6 +6,7 @@ urlpatterns = [
     path('guest/', views.guest_start, name='guest_start'),
     path('dish/<int:dish_id>/', views.customise, name='customise'),
     path('cart/', views.cart, name='cart'),
+    path('cart/add-on/<int:dish_id>/', views.add_addon, name='add_addon'),
     path('cart/<int:index>/edit/', views.edit_cart_item, name='edit_cart_item'),
     path('cart/<int:index>/quantity/', views.update_quantity, name='update_quantity'),
     path('cart/<int:index>/remove/', views.remove_cart_item, name='remove_cart_item'),

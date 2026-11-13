@@ -1228,3 +1228,67 @@ class CancelOrderTests(TestCase):
         client.post(self.url)
         self.order.refresh_from_db()
         self.assertEqual(self.order.status, 'cancelled')
+
+
+class AddonSuggestionTests(TestCase):
+    """SF-13: 'Add to your meal' uses M2 (menu.ml.suggest_addons) on the cart and checkout pages."""
+
+    fixtures = ["menu"]
+
+    def setUp(self):
+        self.client.post(reverse('guest_start'), {'phone': '91234567'})
+        self.client.post(reverse('customise', args=[2]), {'Bread': 'Pita', 'Meat': 'Chicken'})   # 1 kebab
+
+    @mock.patch('orders.views.suggest_addons', return_value=['Fries', 'Iced Lemon Tea'])
+    def test_cart_shows_m2_suggestions(self, suggest):
+        response = self.client.get(reverse('cart'))
+        suggest.assert_called_once_with(['Kebab'], limit=3)
+        self.assertContains(response, 'Add to your meal')
+        self.assertEqual([a['dish'].name for a in response.context['addons']], ['Fries', 'Iced Lemon Tea'])
+
+    @mock.patch('orders.views.suggest_addons', return_value=['Fries'])
+    def test_checkout_shows_suggestions_at_the_bottom(self, _):
+        response = self.client.get(reverse('checkout'))
+        html = response.content.decode()
+        self.assertIn('Add to your meal', html)
+        self.assertLess(html.index('Continue to payment'), html.index('Add to your meal'))
+
+    def test_empty_cart_shows_no_suggestions(self):
+        self.client.post(reverse('remove_cart_item', args=[0]))
+        response = self.client.get(reverse('cart'))
+        self.assertNotContains(response, 'Add to your meal')
+
+    def test_real_m2_suggests_sides_or_drinks_not_in_cart(self):
+        names = [a['dish'].name for a in self.client.get(reverse('cart')).context['addons']]
+        self.assertTrue(1 <= len(names) <= 3)
+        self.assertTrue(set(names) <= {'Fries', 'Nachos', 'Iced Lemon Tea', 'Bottled Water'})
+
+    def test_add_button_puts_item_in_cart_and_returns(self):
+        response = self.client.post(reverse('add_addon', args=[4]), {'next': reverse('checkout')})
+        self.assertRedirects(response, reverse('checkout'), fetch_redirect_response=False)
+        cart = self.client.session['cart']
+        self.assertEqual([(i['name'], i['quantity'], i['price']) for i in cart][-1], ('Fries', 1, '3.00'))
+
+    def test_adding_twice_increases_quantity(self):
+        self.client.post(reverse('add_addon', args=[4]), {'next': reverse('cart')})
+        self.client.post(reverse('add_addon', args=[4]), {'next': reverse('cart')})
+        fries = [i for i in self.client.session['cart'] if i['name'] == 'Fries']
+        self.assertEqual(len(fries), 1)
+        self.assertEqual(fries[0]['quantity'], 2)
+
+    def test_unsafe_next_goes_back_to_cart(self):
+        response = self.client.post(reverse('add_addon', args=[4]), {'next': 'https://evil.example.com/'})
+        self.assertRedirects(response, reverse('cart'), fetch_redirect_response=False)
+
+    def test_sold_out_addon_is_refused(self):
+        Dish.objects.filter(pk=4).update(is_available=False)
+        self.client.post(reverse('add_addon', args=[4]), {'next': reverse('cart')})
+        self.assertNotIn('Fries', [i['name'] for i in self.client.session['cart']])
+
+    def test_main_with_required_choices_goes_to_customise(self):
+        response = self.client.post(reverse('add_addon', args=[1]), {'next': reverse('cart')})
+        self.assertRedirects(response, reverse('customise', args=[1]), fetch_redirect_response=False)
+
+    @mock.patch('orders.views.suggest_addons', return_value=[])
+    def test_no_suggestions_hides_section(self, _):
+        self.assertNotContains(self.client.get(reverse('cart')), 'Add to your meal')
