@@ -33,7 +33,7 @@
           </div>
           {% regroup item.choices.all by group_name as groups %}
           {% for group in groups %}
-            <small class="text-muted d-block">{{ group.grouper }}: {% for c in group.list %}{{ c.option_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</small>
+            <small class="text-muted d-block">{{ group.grouper }}: {% for c in group.list %}{{ c.option_name }}{% if c.quantity > 1 %} &times;{{ c.quantity }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</small>
           {% endfor %}
         </li>
       {% endfor %}
@@ -41,6 +41,7 @@
     <h4>Total paid: ${{ order.total }}</h4>
     <p class="text-muted">Status: {{ order.get_status_display }}</p>
 
+    <a href="{% url 'order_tracking' order.pk %}" class="btn btn-success mt-3">Track your order</a>
     <a href="{% url 'menu' %}" class="btn btn-primary mt-3">Back to menu</a>
     {% if order.customer %}<a href="{% url 'order_history' %}" class="btn btn-outline-secondary mt-3">My orders</a>{% endif %}
   </main>

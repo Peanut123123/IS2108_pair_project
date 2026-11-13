@@ -40,6 +40,11 @@ class Option(models.Model):
     extra_price = models.DecimalField(
         max_digits=6, decimal_places=2, default=0, validators=[MinValueValidator(0)]
     )
+    # Charged for each portion of this option beyond the group's max_choices
+    # (e.g. a 4th filling when the group allows 3).
+    extra_portion_price = models.DecimalField(
+        max_digits=6, decimal_places=2, default=0, validators=[MinValueValidator(0)]
+    )
     is_available = models.BooleanField(default=True)
 
     class Meta:

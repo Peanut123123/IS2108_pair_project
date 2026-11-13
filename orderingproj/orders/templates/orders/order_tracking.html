@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% if active %}<meta http-equiv="refresh" content="{{ refresh_seconds }}">{% endif %}
+  <title>Order #{{ order.order_number }}: {{ order.get_status_display }}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+  <main class="container my-4" style="max-width: 640px;">
+    {% for message in messages %}
+      <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}">{{ message }}</div>
+    {% endfor %}
+    <p class="text-muted mb-1">Track your order</p>
+    <h1 class="display-5 fw-bold">#{{ order.order_number }}</h1>
+
+    {% if order.status == 'cancelled' %}
+      <div class="alert alert-secondary">This order was cancelled.</div>
+    {% else %}
+      <ol class="list-unstyled d-flex justify-content-between text-center my-4 tracking-steps">
+        {% for step in steps %}
+          <li class="flex-fill px-1">
+            <div class="mx-auto rounded-circle d-flex align-items-center justify-content-center mb-1
+                        {% if step.state == 'done' %}bg-success text-white{% elif step.state == 'current' %}bg-primary text-white{% else %}bg-light text-muted border{% endif %}"
+                 style="width: 2.5rem; height: 2.5rem;">{% if step.state == 'done' %}&check;{% else %}{{ forloop.counter }}{% endif %}</div>
+            <small class="{% if step.state == 'current' %}fw-bold{% elif step.state == 'upcoming' %}text-muted{% endif %}">{{ step.label }}</small>
+          </li>
+        {% endfor %}
+      </ol>
+
+      {% if order.status == 'ready' %}
+        <div class="alert alert-success fs-5 text-center">Your order is ready! Show <strong>#{{ order.order_number }}</strong> at the counter.</div>
+      {% elif order.status == 'collected' %}
+        <div class="alert alert-secondary text-center mb-2">Collected. Enjoy your meal!</div>
+        {% if order.review %}
+          <p class="text-center">You rated this order <span class="text-warning">{{ order.review.stars }}</span>.
+            <a href="{% url 'review_order' order.pk %}">See your review</a></p>
+        {% else %}
+          <div class="text-center"><a href="{% url 'review_order' order.pk %}" class="btn btn-warning">Rate your order</a></div>
+        {% endif %}
+      {% else %}
+        <div class="alert alert-info">
+          {% if order.status == 'preparing' %}The kitchen is making your order.{% else %}We've received your order.{% endif %}
+          {% if order.pickup_time %}
+            Estimated ready at <strong>{{ order.pickup_time|date:"g:i a" }}</strong>
+            {% if minutes_left %}(about {{ minutes_left }} min from now){% else %}(any moment now){% endif %}.
+          {% endif %}
+        </div>
+      {% endif %}
+    {% endif %}
+
+    <h2 class="h5 mt-4">Your order</h2>
+    <ul class="list-group mb-3">
+      {% for item in order.items.all %}
+        <li class="list-group-item">
+          <div class="d-flex justify-content-between">
+            <span>{{ item.quantity }} &times; {{ item.dish_name }}</span>
+            <span>${{ item.line_total|floatformat:2 }}</span>
+          </div>
+          {% regroup item.choices.all by group_name as groups %}
+          {% for group in groups %}
+            <small class="text-muted d-block">{{ group.grouper }}: {% for c in group.list %}{{ c.option_name }}{% if c.quantity > 1 %} &times;{{ c.quantity }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</small>
+          {% endfor %}
+        </li>
+      {% endfor %}
+    </ul>
+    <p class="mb-1"><strong>Total paid: ${{ order.total }}</strong></p>
+    {% if order.pickup_time %}<p class="text-muted mb-1">Pickup time: {{ order.pickup_time|date:"g:i a" }}{% if order.pickup_asap %} (as soon as possible){% endif %}</p>{% endif %}
+
+    {% if active %}
+      <p class="text-muted small mt-3">This page updates automatically every {{ refresh_seconds }} seconds. Last checked {{ checked_at|date:"g:i:s a" }}.</p>
+    {% endif %}
+
+    <a href="{% url 'menu' %}" class="btn btn-outline-primary mt-2">Back to menu</a>
+    {% if order.customer %}<a href="{% url 'order_history' %}" class="btn btn-outline-secondary mt-2">My orders</a>{% endif %}
+  </main>
+</body>
+</html>

@@ -13,11 +13,15 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.http import Http404
 from django.views.decorators.http import require_POST
 
+from menu.models import Dish
+
 from . import ml
-from .forms import GuestPhoneForm
-from .models import Order, OrderItem, OrderItemChoice
+from .forms import GuestPhoneForm, ReviewForm
+from .recommendations import recommend_for
+from .models import Order, OrderItem, OrderItemChoice, Review
 
 MAX_QUANTITY = 20
+MAX_PORTIONS_PER_OPTION = 3    # e.g. at most 3 portions of chicken in one item
 
 # Fallback rule, used only if the ready-time model (M3, orders/ml.py) can't be loaded.
 MINUTES_PER_EXTRA_ITEM = 1
@@ -29,48 +33,24 @@ PICKUP_SLOT_MINUTES = 15       # later pickup times are offered in 15-minute ste
 PICKUP_SLOTS_OFFERED = 8       # up to 2 hours ahead
 LAST_PICKUP_HOUR = 22          # no pickup times at or after 10pm (until opening hours exist, AD-13)
 
-DISHES = [
-    {
-        'id': 1, 'name': 'Burrito', 'price': '8.50', 'prep_time': 2,
-        'groups': [
-            {'name': 'Wrap', 'max': 1, 'options': ['Flour', 'Wholewheat']},
-            {'name': 'Protein', 'max': 1, 'options': ['Chicken', 'Beef', 'Lamb']},
-            {'name': 'Fillings', 'max': 3, 'options': ['Beans', 'Cheese', 'Salsa', 'Guacamole']},
-            {'name': 'Sauce', 'max': 2, 'options': ['Garlic', 'Chilli', 'Tahini']}
-        ],
-    },
-    {
-        'id': 2, 'name': 'Kebab', 'price': '6.50', 'prep_time': 1.5,
-        'groups': [
-            {'name': 'Bread', 'max': 1, 'options': ['Pita', 'Wrap']},
-            {'name': 'Meat', 'max': 1, 'options': ['Chicken', 'Lamb']},
-            {'name': 'Fillings', 'max': 2, 'options': ['Beans', 'Cheese', 'Salsa', 'Guacamole']},
-            {'name': 'Sauce', 'max': 2, 'options': ['Garlic', 'Chilli', 'Tahini']},
-        ],
-    },
-    {
-        'id': 3, 'name': 'Rice Bowl', 'price': '8.00', 'prep_time': 2,
-        'groups': [
-            {'name': 'Base', 'max': 1, 'options': ['White Rice', 'Brown Rice']},
-            {'name': 'Protein', 'max': 2, 'options': ['Chicken', 'Beef', 'Lamb']},
-            {'name': 'Sides', 'max': 2, 'options': ['Egg', 'Corn', 'potato', 'Salad', 'Edamame']},
-            {'name': 'Sauce', 'max': 2, 'options': ['Garlic', 'Chilli', 'Tahini']},
-        ],
-    },
-]
-
-
 def find_dish(dish_id):
-    for d in DISHES:
-        if d['id'] == dish_id:
-            return d
-    return None
+    """The menu dish with its option groups and options, or None if it doesn't exist."""
+    return (Dish.objects.filter(pk=dish_id)
+            .prefetch_related('option_groups__options').first())
+
+
+def money(value):
+    return f"{Decimal(value):.2f}"
 
 
 def get_cart(request):
     """Return the cart from the session. Older cart items saved before
-    quantities existed are treated as quantity 1."""
+    quantities existed are treated as quantity 1. Carts saved before the
+    menu moved to the database (no option portions) are cleared."""
     items = request.session.get('cart', [])
+    if any('options' not in choice for item in items for choice in item.get('choices', [])):
+        items = []
+        request.session['cart'] = items
     for item in items:
         item.setdefault('quantity', 1)
     return items
@@ -91,35 +71,150 @@ def cart_summary(items):
     return f"{total:.2f}"
 
 
-def build_groups(dish, selected):
-    """The dish's option groups, with each option marked as ticked or not,
-    so the customise page can show the customer's current choices."""
+def portions_label(options):
+    """'Beans x2, Cheese' for display."""
+    return ', '.join(o['name'] + (f" \u00d7{o['qty']}" if o['qty'] > 1 else '') for o in options)
+
+
+def price_item(dish, selected):
+    """Unit price of one item: base price, plus each option's extra price per
+    portion, plus extra-portion charges for portions above a group's limit.
+
+    selected: {group name: {option name: number of portions}}
+    Returns (unit price, choices for the cart, list of extra-portion notes).
+
+    When a group goes over its limit, the most expensive portions count as
+    the included ones and the customer pays the extra-portion price of the
+    cheapest portions beyond the limit.
+    """
+    unit = Decimal(dish.base_price)
+    choices, notes = [], []
+    for group in dish.option_groups.all():
+        portions_by_option = selected.get(group.name, {})
+        options = []
+        portion_prices = []
+        for option in group.options.all():
+            qty = portions_by_option.get(option.name, 0)
+            if qty:
+                options.append({'name': option.name, 'qty': qty})
+                unit += Decimal(option.extra_price) * qty
+                portion_prices += [Decimal(option.extra_portion_price)] * qty
+        over = len(portion_prices) - group.max_choices
+        if over > 0:
+            extra = sum(sorted(portion_prices)[:over])
+            unit += extra
+            notes.append(f"{group.name}: {over} extra portion{'s' if over > 1 else ''} (+${money(extra)})")
+        if options:
+            choices.append({'group': group.name, 'options': options, 'label': portions_label(options)})
+    return unit, choices, notes
+
+
+def build_groups(dish, selected, available_only=True):
+    """The dish's option groups for the customise page, with the number of
+    portions currently chosen for each option. Sold-out options are hidden."""
     groups = []
-    for group in dish['groups']:
-        picked = selected.get(group['name'], [])
+    for group in dish.option_groups.all():
+        portions = selected.get(group.name, {})
         groups.append({
-            'name': group['name'],
-            'max': group['max'],
-            'options': [{'value': o, 'checked': o in picked} for o in group['options']],
+            'id': group.pk,
+            'name': group.name,
+            'min': group.min_choices,
+            'max': group.max_choices,
+            'options': [{
+                'id': option.pk,
+                'name': option.name,
+                'qty': portions.get(option.name, 0),
+                'extra_price': option.extra_price,
+                'extra_portion_price': option.extra_portion_price,
+            } for option in group.options.all() if option.is_available or not available_only],
         })
     return groups
 
 
 def read_choices(request, dish):
-    """Read the ticked options from the form. Returns (choices, error)."""
-    choices = []
-    error = None
-    for group in dish['groups']:
-        picked = [p for p in request.POST.getlist(group['name']) if p in group['options']]
-        if len(picked) > group['max']:
-            error = f"You can only pick up to {group['max']} for {group['name']}."
-        if picked:
-            choices.append({'group': group['name'], 'picked': picked})
-    return choices, error
+    """Read the chosen portions from the customise form.
+
+    Each option has a number box named 'opt-<option id>'. (A list of ticked
+    option names under the group's name also counts, one portion each.)
+    Returns (selected, error) where selected is {group: {option: portions}}.
+    """
+    selected = {}
+    errors = []
+    for group in dish.option_groups.all():
+        ticked = request.POST.getlist(group.name)
+        portions = {}
+        for option in group.options.all():
+            try:
+                qty = int(request.POST.get(f'opt-{option.pk}') or 0)
+            except ValueError:
+                qty = 0
+            qty += ticked.count(option.name)
+            if qty <= 0:
+                continue
+            if not option.is_available:
+                errors.append(f"{option.name} is sold out.")
+                continue
+            if qty > MAX_PORTIONS_PER_OPTION:
+                errors.append(f"You can have at most {MAX_PORTIONS_PER_OPTION} portions of {option.name}.")
+                qty = MAX_PORTIONS_PER_OPTION
+            portions[option.name] = qty
+        if sum(portions.values()) < group.min_choices:
+            errors.append(f"Please choose at least {group.min_choices} for {group.name}.")
+        if portions:
+            selected[group.name] = portions
+    return selected, (' '.join(errors) or None)
+
+
+def selected_from_choices(choices):
+    """Cart choices -> {group: {option: portions}}."""
+    return {c['group']: {o['name']: o['qty'] for o in c['options']} for c in choices}
+
+
+def refresh_item(item):
+    """Re-check a cart item against the current menu: update its price and
+    mark it with a problem if the dish or any chosen option is no longer
+    available. Returns the dish (or None)."""
+    item.pop('problem', None)
+    dish = find_dish(item['dish_id'])
+    if dish is None or not dish.is_available:
+        item['problem'] = f"{item['name']} is no longer available."
+        return None
+    selected = selected_from_choices(item['choices'])
+    available = {(g.name, o.name) for g in dish.option_groups.all() for o in g.options.all() if o.is_available}
+    gone = [opt for group, opts in selected.items() for opt in opts if (group, opt) not in available]
+    if gone:
+        item['problem'] = f"{', '.join(gone)} {'is' if len(gone) == 1 else 'are'} sold out. Please edit this item."
+    unit, choices, notes = price_item(dish, selected)
+    item.update(price=money(unit), choices=choices, notes=notes)
+    return dish
 
 
 def menu(request):
-    return render(request, 'orders/orders.html', {'dishes': DISHES, 'wait': current_wait_minutes()})
+    dishes = list(Dish.objects.filter(is_available=True))
+    # SF-12: the recommended main (from order history or the M1 model) goes first.
+    recommended, reason = recommend_for(request.user)
+    if recommended is not None:
+        dishes.sort(key=lambda d: d.pk != recommended.pk)
+    sections = [(label, [d for d in dishes if d.category == key]) for key, label in Dish.CATEGORY_CHOICES]
+    return render(request, 'orders/orders.html', {
+        'sections': [(label, items) for label, items in sections if items],
+        'wait': current_wait_minutes(),
+        'recommended': recommended,
+        'recommended_reason': reason,
+    })
+
+
+def customise_page(request, dish, selected, error, notes=(), editing=False, quantity=None):
+    unit = price_item(dish, selected)[0] if dish and dish.is_available else None
+    return render(request, 'orders/customise.html', {
+        'dish': dish,
+        'groups': build_groups(dish, selected) if dish else [],
+        'error': error,
+        'unit_price': money(unit) if unit is not None else None,
+        'max_portions': MAX_PORTIONS_PER_OPTION,
+        'editing': editing,
+        'quantity': quantity,
+    })
 
 
 def customise(request, dish_id):
@@ -127,26 +222,23 @@ def customise(request, dish_id):
     error = None
     selected = {}
 
-    if request.method == 'POST' and dish:
-        choices, error = read_choices(request, dish)
+    if request.method == 'POST' and dish and dish.is_available:
+        selected, error = read_choices(request, dish)
         if error is None:
+            unit, choices, notes = price_item(dish, selected)
             items = get_cart(request)
             items.append({
-                'dish_id': dish['id'],
-                'name': dish['name'],
-                'price': dish['price'],
+                'dish_id': dish.pk,
+                'name': dish.name,
+                'price': money(unit),
                 'choices': choices,
+                'notes': notes,
                 'quantity': 1,
             })
             save_cart(request, items)
             return redirect('cart')
-        selected = {c['group']: c['picked'] for c in choices}
 
-    return render(request, 'orders/customise.html', {
-        'dish': dish,
-        'groups': build_groups(dish, selected) if dish else [],
-        'error': error,
-    })
+    return customise_page(request, dish, selected, error)
 
 
 def edit_cart_item(request, index):
@@ -156,27 +248,22 @@ def edit_cart_item(request, index):
         return redirect('cart')
     item = items[index]
     dish = find_dish(item['dish_id'])
-    if dish is None:
+    if dish is None or not dish.is_available:
         return redirect('cart')
 
     error = None
-    selected = {c['group']: c['picked'] for c in item['choices']}
+    selected = selected_from_choices(item['choices'])
 
     if request.method == 'POST':
-        choices, error = read_choices(request, dish)
+        selected, error = read_choices(request, dish)
         if error is None:
-            item['choices'] = choices
+            unit, choices, notes = price_item(dish, selected)
+            item.update(price=money(unit), choices=choices, notes=notes)
+            item.pop('problem', None)
             save_cart(request, items)
             return redirect('cart')
-        selected = {c['group']: c['picked'] for c in choices}
 
-    return render(request, 'orders/customise.html', {
-        'dish': dish,
-        'groups': build_groups(dish, selected),
-        'error': error,
-        'editing': True,
-        'quantity': item['quantity'],
-    })
+    return customise_page(request, dish, selected, error, editing=True, quantity=item['quantity'])
 
 
 @require_POST
@@ -207,8 +294,12 @@ def remove_cart_item(request, index):
 
 def cart(request):
     items = get_cart(request)
+    for item in items:
+        refresh_item(item)
+    save_cart(request, items)
     total = cart_summary(items)
-    has_items_to_order = any(item['quantity'] > 0 for item in items)
+    has_problems = any(item.get('problem') and item['quantity'] > 0 for item in items)
+    has_items_to_order = any(item['quantity'] > 0 for item in items) and not has_problems
     return render(request, 'orders/cart.html', {
         'items': items,
         'total': total,
@@ -218,16 +309,32 @@ def cart(request):
 
 
 def items_to_order(request):
-    """Cart items with quantity above 0. Items set to 0 but not yet
-    removed are left out of the order."""
-    return [item for item in get_cart(request) if item['quantity'] > 0]
+    """Cart items with quantity above 0, re-checked against the current menu.
+    Items set to 0 but not yet removed are left out of the order."""
+    items = get_cart(request)
+    for item in items:
+        if item['quantity'] > 0:
+            refresh_item(item)
+    save_cart(request, items)
+    return [item for item in items if item['quantity'] > 0]
+
+
+def cart_has_problems(request, items):
+    """If something in the cart has sold out, send the customer back to fix it."""
+    problems = [item['problem'] for item in items if item.get('problem')]
+    if problems:
+        messages.error(request, 'Some items in your cart need changing before you can check out: ' + ' '.join(problems))
+        return True
+    return False
 
 
 def prep_times_for(items):
     """Prep time in minutes of every unit in the order (2 burritos = [2, 2])."""
+    prep = dict(Dish.objects.filter(pk__in=[item['dish_id'] for item in items])
+                .values_list('pk', 'prep_time_minutes'))
     prep_times = []
     for item in items:
-        prep_times += [find_dish(item['dish_id'])['prep_time']] * item['quantity']
+        prep_times += [prep.get(item['dish_id'], 1)] * item['quantity']
     return prep_times
 
 
@@ -257,7 +364,8 @@ def estimate_wait_minutes(items):
 def current_wait_minutes():
     """Live 'estimated wait right now' for the home and menu pages:
     one typical dish, given the orders currently in the queue."""
-    typical_prep = max(dish['prep_time'] for dish in DISHES)
+    mains = Dish.objects.filter(is_available=True, category=Dish.MAIN)
+    typical_prep = max((d.prep_time_minutes for d in mains), default=2)
     return estimate_from_prep_times([typical_prep])
 
 
@@ -327,7 +435,7 @@ def checkout(request):
     """Step 1: review the order, see the estimated ready time and choose a
     pickup time (SF-07)."""
     items = items_to_order(request)
-    if not items:
+    if not items or cart_has_problems(request, items):
         return redirect('cart')
     if needs_identity(request):
         return ask_for_identity(request)
@@ -375,7 +483,7 @@ def chosen_pickup(request, earliest):
 def payment(request):
     """Step 2: pay (simulated). Paying saves the order and empties the cart."""
     items = items_to_order(request)
-    if not items:
+    if not items or cart_has_problems(request, items):
         return redirect('cart')
     if needs_identity(request):
         return ask_for_identity(request)
@@ -399,18 +507,18 @@ def payment(request):
                 kitchen_start_at=kitchen_start_time(pickup_time, items, now),
             )
             for item in items:
-                dish = find_dish(item['dish_id'])
                 order_item = OrderItem.objects.create(
                     order=order,
                     dish_id=item['dish_id'],
-                    dish_name=dish['name'],
-                    price_at_order=Decimal(dish['price']),
+                    dish_name=item['name'],
+                    price_at_order=Decimal(item['price']),   # includes option and extra-portion charges
                     quantity=item['quantity'],
                 )
                 for choice in item['choices']:
-                    for option in choice['picked']:
+                    for option in choice['options']:
                         OrderItemChoice.objects.create(
-                            item=order_item, group_name=choice['group'], option_name=option)
+                            item=order_item, group_name=choice['group'],
+                            option_name=option['name'], quantity=option['qty'])
 
         save_cart(request, [])
         request.session.pop('pickup_choice', None)
@@ -428,16 +536,88 @@ def payment(request):
     })
 
 
-def order_confirmation(request, order_id):
-    """Step 3: show the order number and estimated wait."""
-    order = get_object_or_404(Order, pk=order_id)
+def can_view_order(request, order):
+    """Only the browser that placed the order, or the logged-in customer who
+    owns it, may see its confirmation and tracking pages."""
     placed_here = order.pk in request.session.get('my_orders', [])
     own_order = (order.customer is not None
                  and request.user.is_authenticated
                  and order.customer.user_id == request.user.pk)
-    if not (placed_here or own_order):
+    return placed_here or own_order
+
+
+def order_confirmation(request, order_id):
+    """Step 3: show the order number and estimated wait."""
+    order = get_object_or_404(Order, pk=order_id)
+    if not can_view_order(request, order):
         return redirect('menu')
     return render(request, 'orders/confirmation.html', {'order': order})
+
+
+TRACKING_REFRESH_SECONDS = 30
+TRACKING_STEPS = [
+    ('received', 'Received'),
+    ('preparing', 'Being prepared'),
+    ('ready', 'Ready for pickup'),
+    ('collected', 'Collected'),
+]
+
+
+def order_tracking(request, order_id):
+    """SF-10: live order status. Staff move the order along in the order
+    queue (admin panel); this page reloads itself every 30 seconds to show
+    the latest status until the order is collected or cancelled."""
+    order = get_object_or_404(
+        Order.objects.prefetch_related(Prefetch('items', queryset=OrderItem.objects.prefetch_related('choices'))),
+        pk=order_id,
+    )
+    if not can_view_order(request, order):
+        return redirect('menu')
+
+    keys = [key for key, _ in TRACKING_STEPS]
+    current = keys.index(order.status) if order.status in keys else -1
+    steps = [{
+        'label': label,
+        'state': 'done' if i < current else 'current' if i == current else 'upcoming',
+    } for i, (key, label) in enumerate(TRACKING_STEPS)]
+
+    minutes_left = None
+    if order.status in ('received', 'preparing') and order.pickup_time:
+        minutes_left = max(0, math.ceil((order.pickup_time - timezone.now()).total_seconds() / 60))
+
+    return render(request, 'orders/order_tracking.html', {
+        'order': order,
+        'steps': steps,
+        'minutes_left': minutes_left,
+        'active': order.status in Order.CURRENT_STATUSES,
+        'refresh_seconds': TRACKING_REFRESH_SECONDS,
+        'checked_at': timezone.now(),
+    })
+
+
+
+def review_order(request, order_id):
+    """SF-14: rate a collected order from 1 to 5 stars and leave a comment.
+    Only available once the order has been collected, and only once per order."""
+    order = get_object_or_404(Order, pk=order_id)
+    if not can_view_order(request, order):
+        return redirect('menu')
+    if order.status != 'collected':
+        messages.info(request, 'You can review your order once you have collected it.')
+        return redirect('order_tracking', order_id=order.pk)
+
+    existing = Review.objects.filter(order=order).first()
+    if existing is None and request.method == 'POST':
+        form = ReviewForm(request.POST)
+        if form.is_valid():
+            Review.objects.create(order=order, rating=form.cleaned_data['rating'],
+                                  comment=form.cleaned_data['comment'].strip())
+            messages.success(request, 'Thank you for your review!')
+            return redirect('review_order', order_id=order.pk)
+    else:
+        form = ReviewForm()
+
+    return render(request, 'orders/review.html', {'order': order, 'review': existing, 'form': form})
 
 
 HISTORY_LIMIT = 10
@@ -475,23 +655,23 @@ def reorder(request, order_id):
     skipped = False
     for past_item in order.items.prefetch_related('choices'):
         dish = find_dish(past_item.dish_id)
-        if dish is None:
+        if dish is None or not dish.is_available:
             skipped = True
             continue
-        picked_by_group = {}
+        available = {(g.name, o.name) for g in dish.option_groups.all() for o in g.options.all() if o.is_available}
+        selected = {}
         for choice in past_item.choices.all():
-            picked_by_group.setdefault(choice.group_name, []).append(choice.option_name)
-        choices = []
-        for group in dish['groups']:
-            picked = [o for o in group['options'] if o in picked_by_group.get(group['name'], [])]
-            skipped = skipped or len(picked) < len(picked_by_group.get(group['name'], []))
-            if picked:
-                choices.append({'group': group['name'], 'picked': picked[:group['max']]})
+            if (choice.group_name, choice.option_name) in available:
+                selected.setdefault(choice.group_name, {})[choice.option_name] = choice.quantity
+            else:
+                skipped = True
+        unit, choices, notes = price_item(dish, selected)
         items.append({
-            'dish_id': dish['id'],
-            'name': dish['name'],
-            'price': dish['price'],
+            'dish_id': dish.pk,
+            'name': dish.name,
+            'price': money(unit),
             'choices': choices,
+            'notes': notes,
             'quantity': min(past_item.quantity, MAX_QUANTITY),
         })
         added += past_item.quantity

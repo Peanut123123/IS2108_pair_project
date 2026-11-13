@@ -1,0 +1,602 @@
+[
+  {
+    "model": "menu.dish",
+    "pk": 1,
+    "fields": {
+      "name": "Burrito",
+      "description": "Wrap with your choice of protein, fillings and sauces.",
+      "category": "main",
+      "base_price": "8.50",
+      "prep_time_minutes": 2,
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.optiongroup",
+    "pk": 1,
+    "fields": {
+      "dish": 1,
+      "name": "Wrap",
+      "min_choices": 1,
+      "max_choices": 1
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 1,
+    "fields": {
+      "group": 1,
+      "name": "Flour",
+      "extra_price": "0.00",
+      "extra_portion_price": "1.00",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 2,
+    "fields": {
+      "group": 1,
+      "name": "Wholewheat",
+      "extra_price": "0.00",
+      "extra_portion_price": "1.00",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.optiongroup",
+    "pk": 2,
+    "fields": {
+      "dish": 1,
+      "name": "Protein",
+      "min_choices": 1,
+      "max_choices": 1
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 3,
+    "fields": {
+      "group": 2,
+      "name": "Chicken",
+      "extra_price": "0.00",
+      "extra_portion_price": "2.00",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 4,
+    "fields": {
+      "group": 2,
+      "name": "Beef",
+      "extra_price": "0.00",
+      "extra_portion_price": "2.00",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 5,
+    "fields": {
+      "group": 2,
+      "name": "Lamb",
+      "extra_price": "0.00",
+      "extra_portion_price": "2.00",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.optiongroup",
+    "pk": 3,
+    "fields": {
+      "dish": 1,
+      "name": "Fillings",
+      "min_choices": 0,
+      "max_choices": 3
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 6,
+    "fields": {
+      "group": 3,
+      "name": "Beans",
+      "extra_price": "0.00",
+      "extra_portion_price": "0.50",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 7,
+    "fields": {
+      "group": 3,
+      "name": "Cheese",
+      "extra_price": "0.00",
+      "extra_portion_price": "0.50",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 8,
+    "fields": {
+      "group": 3,
+      "name": "Salsa",
+      "extra_price": "0.00",
+      "extra_portion_price": "0.50",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 9,
+    "fields": {
+      "group": 3,
+      "name": "Guacamole",
+      "extra_price": "0.00",
+      "extra_portion_price": "0.50",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.optiongroup",
+    "pk": 4,
+    "fields": {
+      "dish": 1,
+      "name": "Sauce",
+      "min_choices": 0,
+      "max_choices": 2
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 10,
+    "fields": {
+      "group": 4,
+      "name": "Garlic",
+      "extra_price": "0.00",
+      "extra_portion_price": "0.30",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 11,
+    "fields": {
+      "group": 4,
+      "name": "Chilli",
+      "extra_price": "0.00",
+      "extra_portion_price": "0.30",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 12,
+    "fields": {
+      "group": 4,
+      "name": "Tahini",
+      "extra_price": "0.00",
+      "extra_portion_price": "0.30",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.dish",
+    "pk": 2,
+    "fields": {
+      "name": "Kebab",
+      "description": "Grilled meat in pita or a wrap.",
+      "category": "main",
+      "base_price": "6.50",
+      "prep_time_minutes": 2,
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.optiongroup",
+    "pk": 5,
+    "fields": {
+      "dish": 2,
+      "name": "Bread",
+      "min_choices": 1,
+      "max_choices": 1
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 13,
+    "fields": {
+      "group": 5,
+      "name": "Pita",
+      "extra_price": "0.00",
+      "extra_portion_price": "1.00",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 14,
+    "fields": {
+      "group": 5,
+      "name": "Wrap",
+      "extra_price": "0.00",
+      "extra_portion_price": "1.00",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.optiongroup",
+    "pk": 6,
+    "fields": {
+      "dish": 2,
+      "name": "Meat",
+      "min_choices": 1,
+      "max_choices": 1
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 15,
+    "fields": {
+      "group": 6,
+      "name": "Chicken",
+      "extra_price": "0.00",
+      "extra_portion_price": "2.00",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 16,
+    "fields": {
+      "group": 6,
+      "name": "Lamb",
+      "extra_price": "0.00",
+      "extra_portion_price": "2.00",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.optiongroup",
+    "pk": 7,
+    "fields": {
+      "dish": 2,
+      "name": "Fillings",
+      "min_choices": 0,
+      "max_choices": 2
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 17,
+    "fields": {
+      "group": 7,
+      "name": "Beans",
+      "extra_price": "0.00",
+      "extra_portion_price": "0.50",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 18,
+    "fields": {
+      "group": 7,
+      "name": "Cheese",
+      "extra_price": "0.00",
+      "extra_portion_price": "0.50",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 19,
+    "fields": {
+      "group": 7,
+      "name": "Salsa",
+      "extra_price": "0.00",
+      "extra_portion_price": "0.50",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 20,
+    "fields": {
+      "group": 7,
+      "name": "Guacamole",
+      "extra_price": "0.00",
+      "extra_portion_price": "0.50",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.optiongroup",
+    "pk": 8,
+    "fields": {
+      "dish": 2,
+      "name": "Sauce",
+      "min_choices": 0,
+      "max_choices": 2
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 21,
+    "fields": {
+      "group": 8,
+      "name": "Garlic",
+      "extra_price": "0.00",
+      "extra_portion_price": "0.30",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 22,
+    "fields": {
+      "group": 8,
+      "name": "Chilli",
+      "extra_price": "0.00",
+      "extra_portion_price": "0.30",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 23,
+    "fields": {
+      "group": 8,
+      "name": "Tahini",
+      "extra_price": "0.00",
+      "extra_portion_price": "0.30",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.dish",
+    "pk": 3,
+    "fields": {
+      "name": "Rice Bowl",
+      "description": "Rice bowl with protein and sides.",
+      "category": "main",
+      "base_price": "8.00",
+      "prep_time_minutes": 2,
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.optiongroup",
+    "pk": 9,
+    "fields": {
+      "dish": 3,
+      "name": "Base",
+      "min_choices": 1,
+      "max_choices": 1
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 24,
+    "fields": {
+      "group": 9,
+      "name": "White Rice",
+      "extra_price": "0.00",
+      "extra_portion_price": "1.00",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 25,
+    "fields": {
+      "group": 9,
+      "name": "Brown Rice",
+      "extra_price": "0.00",
+      "extra_portion_price": "1.00",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.optiongroup",
+    "pk": 10,
+    "fields": {
+      "dish": 3,
+      "name": "Protein",
+      "min_choices": 1,
+      "max_choices": 2
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 26,
+    "fields": {
+      "group": 10,
+      "name": "Chicken",
+      "extra_price": "0.00",
+      "extra_portion_price": "2.00",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 27,
+    "fields": {
+      "group": 10,
+      "name": "Beef",
+      "extra_price": "0.00",
+      "extra_portion_price": "2.00",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 28,
+    "fields": {
+      "group": 10,
+      "name": "Lamb",
+      "extra_price": "0.00",
+      "extra_portion_price": "2.00",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.optiongroup",
+    "pk": 11,
+    "fields": {
+      "dish": 3,
+      "name": "Sides",
+      "min_choices": 0,
+      "max_choices": 2
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 29,
+    "fields": {
+      "group": 11,
+      "name": "Egg",
+      "extra_price": "0.00",
+      "extra_portion_price": "0.50",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 30,
+    "fields": {
+      "group": 11,
+      "name": "Corn",
+      "extra_price": "0.00",
+      "extra_portion_price": "0.50",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 31,
+    "fields": {
+      "group": 11,
+      "name": "Potato",
+      "extra_price": "0.00",
+      "extra_portion_price": "0.50",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 32,
+    "fields": {
+      "group": 11,
+      "name": "Salad",
+      "extra_price": "0.00",
+      "extra_portion_price": "0.50",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 33,
+    "fields": {
+      "group": 11,
+      "name": "Edamame",
+      "extra_price": "0.00",
+      "extra_portion_price": "0.50",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.optiongroup",
+    "pk": 12,
+    "fields": {
+      "dish": 3,
+      "name": "Sauce",
+      "min_choices": 0,
+      "max_choices": 2
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 34,
+    "fields": {
+      "group": 12,
+      "name": "Garlic",
+      "extra_price": "0.00",
+      "extra_portion_price": "0.30",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 35,
+    "fields": {
+      "group": 12,
+      "name": "Chilli",
+      "extra_price": "0.00",
+      "extra_portion_price": "0.30",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.option",
+    "pk": 36,
+    "fields": {
+      "group": 12,
+      "name": "Tahini",
+      "extra_price": "0.00",
+      "extra_portion_price": "0.30",
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.dish",
+    "pk": 4,
+    "fields": {
+      "name": "Fries",
+      "description": "Crispy fries.",
+      "category": "side",
+      "base_price": "3.00",
+      "prep_time_minutes": 2,
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.dish",
+    "pk": 5,
+    "fields": {
+      "name": "Nachos",
+      "description": "Corn chips with cheese and salsa.",
+      "category": "side",
+      "base_price": "4.00",
+      "prep_time_minutes": 2,
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.dish",
+    "pk": 6,
+    "fields": {
+      "name": "Iced Lemon Tea",
+      "description": "",
+      "category": "drink",
+      "base_price": "2.50",
+      "prep_time_minutes": 1,
+      "is_available": true
+    }
+  },
+  {
+    "model": "menu.dish",
+    "pk": 7,
+    "fields": {
+      "name": "Bottled Water",
+      "description": "",
+      "category": "drink",
+      "base_price": "1.50",
+      "prep_time_minutes": 1,
+      "is_available": true
+    }
+  }
+]

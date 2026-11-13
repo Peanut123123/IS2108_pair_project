@@ -28,7 +28,7 @@
             <span>${{ item.line_total }}</span>
           </div>
           {% for c in item.choices %}
-            <small class="text-muted d-block">{{ c.group }}: {{ c.picked|join:", " }}</small>
+            <small class="text-muted d-block">{{ c.group }}: {{ c.label }}</small>
           {% endfor %}
         </li>
       {% endfor %}

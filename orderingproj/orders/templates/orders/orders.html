@@ -15,19 +15,29 @@
         <a href="{% url 'cart' %}" class="btn btn-outline-primary mb-3">View cart</a>
         <p class="text-muted">Estimated wait right now: ~{{ wait }} min</p>
 
+        {% for label, dishes in sections %}
+        <h2 class="h4 mt-4">{{ label }}s</h2>
         <div class="row g-3">
             {% for dish in dishes %}
             <div class="col-md-4">
-                <div class="card h-100">
+                <div class="card h-100{% if dish.pk == recommended.pk %} border-success border-2{% endif %}">
                     <div class="card-body">
+                        {% if dish.pk == recommended.pk %}
+                        <span class="badge text-bg-success mb-2">Recommended for you</span>
+                        <p class="small text-muted mb-1">{% if recommended_reason == 'history' %}Based on your past orders{% else %}Based on your profile{% endif %}</p>
+                        {% endif %}
                         <h5 class="card-title">{{ dish.name }}</h5>
-                        <p class="card-text">${{ dish.price }} · ~{{ dish.prep_time }} min</p>
-                        <a href="{% url 'customise' dish.id %}" class="btn btn-primary">Order</a>
+                        {% if dish.description %}<p class="card-text small text-muted">{{ dish.description }}</p>{% endif %}
+                        <p class="card-text">${{ dish.base_price }} · ~{{ dish.prep_time_minutes }} min</p>
+                        <a href="{% url 'customise' dish.pk %}" class="btn btn-primary">Order</a>
                     </div>
                 </div>
             </div>
             {% endfor %}
         </div>
+        {% empty %}
+        <p>The menu is empty right now. Please check back later.</p>
+        {% endfor %}
     </main>
 </body>
 

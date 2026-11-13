@@ -1,3 +1,4 @@
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 
@@ -107,6 +108,29 @@ class OrderItemChoice(models.Model):
     item = models.ForeignKey(OrderItem, on_delete=models.CASCADE, related_name='choices')
     group_name = models.CharField(max_length=30)
     option_name = models.CharField(max_length=30)
+    quantity = models.PositiveSmallIntegerField(default=1, help_text='Number of portions of this option.')
 
     def __str__(self):
-        return f'{self.group_name}: {self.option_name}'
+        portions = f' x{self.quantity}' if self.quantity > 1 else ''
+        return f'{self.group_name}: {self.option_name}{portions}'
+
+
+class Review(models.Model):
+    """A customer's rating of a collected order (SF-14). One review per order.
+    Staff can hide inappropriate reviews by setting is_visible to False (AD-10)."""
+
+    order = models.OneToOneField(Order, on_delete=models.CASCADE, related_name='review')
+    rating = models.PositiveSmallIntegerField(validators=[MinValueValidator(1), MaxValueValidator(5)])
+    comment = models.TextField(blank=True, max_length=1000)
+    created_at = models.DateTimeField(auto_now_add=True)
+    is_visible = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    @property
+    def stars(self):
+        return '\u2605' * self.rating + '\u2606' * (5 - self.rating)
+
+    def __str__(self):
+        return f'Order #{self.order.order_number}: {self.rating}/5'

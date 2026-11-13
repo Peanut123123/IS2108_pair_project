@@ -40,11 +40,19 @@ class OptionGroupForm(forms.ModelForm):
 class OptionForm(forms.ModelForm):
     class Meta:
         model = Option
-        fields = ["name", "extra_price", "is_available"]
+        fields = ["name", "extra_price", "extra_portion_price", "is_available"]
 
     def __init__(self, *args, group=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.group = group or (self.instance.group if self.instance.pk else None)
+        # Optional: left empty means extra portions of this option are free.
+        self.fields["extra_portion_price"].required = False
+        self.fields["extra_portion_price"].help_text = (
+            "Charged for each portion above the group's maximum. Leave empty for free."
+        )
+
+    def clean_extra_portion_price(self):
+        return self.cleaned_data.get("extra_portion_price") or 0
 
     def clean_name(self):
         name = self.cleaned_data["name"]
