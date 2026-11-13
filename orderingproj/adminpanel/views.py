@@ -21,6 +21,7 @@ from functools import wraps
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
 from . import roles
+from .services import ResetError, reset_orders_and_stock
 
 # Create your views here.
 staff_required = user_passes_test(
@@ -55,6 +56,22 @@ def dashboard(request):
         "role_label": roles.role_label(request.user),
     })
     return render(request, 'adminpanel/dashboard.html')
+
+@manager_required
+@require_POST
+def reset_data(request):
+    """Managers only: delete all orders and put stock back to its starting levels."""
+    if request.POST.get("confirm", "").strip() != "RESET":
+        messages.error(request, "Type RESET in the box to confirm. Nothing was changed.")
+        return redirect("adminpanel:dashboard")
+    try:
+        result = reset_orders_and_stock()
+    except ResetError as error:
+        messages.error(request, str(error))
+    else:
+        messages.success(request, f"Reset done: {result['orders']} order(s) deleted and stock set back to its starting levels.")
+    return redirect("adminpanel:dashboard")
+
 
 NEXT_STATUS = {
     "received": "preparing",

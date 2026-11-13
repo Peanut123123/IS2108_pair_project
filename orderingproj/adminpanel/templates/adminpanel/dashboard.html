@@ -20,4 +20,17 @@
       <a class="tile" href="{% url 'adminpanel:staff_list' %}">Staff accounts<small>Roles and access</small></a>
     {% endif %}
   </div>
+
+  {% if is_manager %}
+  <section class="danger-zone">
+    <h2>Reset data</h2>
+    <p>Deletes every order, with its reviews and support requests, and puts stock back to its starting levels. The menu, recipes, opening hours and accounts are kept. This cannot be undone.</p>
+    <form method="post" action="{% url 'adminpanel:reset_data' %}">
+      {% csrf_token %}
+      <p><label for="reset-confirm">Type RESET to confirm</label>
+        <input id="reset-confirm" name="confirm" autocomplete="off" required></p>
+      <button type="submit" class="danger">Reset orders and stock</button>
+    </form>
+  </section>
+  {% endif %}
 {% endblock %}
