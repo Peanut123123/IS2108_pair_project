@@ -1,11 +1,14 @@
 from django import forms
 from django.core.exceptions import ValidationError
 from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
 from django.forms import modelformset_factory
 
 from orders.models import SupportRequest
 
 from .models import OpeningHours
+from .roles import ROLE_CHOICES
 
 
 class StaffLoginForm(AuthenticationForm):
@@ -56,3 +59,20 @@ class DateRangeForm(forms.Form):
             if (end - start).days >= MAX_REPORT_DAYS:
                 raise ValidationError(f'Please choose a range of at most {MAX_REPORT_DAYS} days.')
         return cleaned
+
+
+class StaffCreateForm(forms.Form):
+    username = forms.CharField(max_length=150)
+    password = forms.CharField(widget=forms.PasswordInput)
+    role = forms.ChoiceField(choices=ROLE_CHOICES)
+
+    def clean_username(self):
+        username = self.cleaned_data['username'].strip()
+        if get_user_model().objects.filter(username__iexact=username).exists():
+            raise ValidationError('That username is already taken.')
+        return username
+
+    def clean_password(self):
+        password = self.cleaned_data['password']
+        validate_password(password)
+        return password
