@@ -1,4 +1,5 @@
 from django import forms
+from django.core.exceptions import ValidationError
 from django.contrib.auth.forms import AuthenticationForm
 from django.forms import modelformset_factory
 
@@ -37,3 +38,21 @@ class SupportReplyForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['staff_reply'].required = True
         self.fields['resolution'].required = True
+
+
+MAX_REPORT_DAYS = 366
+
+
+class DateRangeForm(forms.Form):
+    start = forms.DateField(widget=forms.DateInput(attrs={'type': 'date'}))
+    end = forms.DateField(widget=forms.DateInput(attrs={'type': 'date'}))
+
+    def clean(self):
+        cleaned = super().clean()
+        start, end = cleaned.get('start'), cleaned.get('end')
+        if start and end:
+            if start > end:
+                raise ValidationError('The start date must be on or before the end date.')
+            if (end - start).days >= MAX_REPORT_DAYS:
+                raise ValidationError(f'Please choose a range of at most {MAX_REPORT_DAYS} days.')
+        return cleaned

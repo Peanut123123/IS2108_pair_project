@@ -1,3 +1,6 @@
+from datetime import datetime, time, timedelta
+from decimal import Decimal
+
 from django.utils import timezone
 
 from django.shortcuts import render, get_object_or_404, redirect
@@ -6,11 +9,12 @@ from django.views.decorators.http import require_POST
 from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import reverse_lazy
 from django.contrib import messages
-from .forms import StaffLoginForm, OpeningHoursFormSet, SupportReplyForm
+from .forms import StaffLoginForm, OpeningHoursFormSet, SupportReplyForm, DateRangeForm
 from .models import OpeningHours, WEEKDAYS
-from orders.models import Order, Review, SupportRequest
+from orders.models import Order, OrderItem, Review, SupportRequest
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, DecimalField, ExpressionWrapper, F, Q, Sum
+from django.db.models.functions import TruncDate
 from inventory.services import restore_stock
 from accounts.models import Customer
 
@@ -244,3 +248,52 @@ def prediction_accuracy(request):
             "bias": round(sum(r["error"] for r in rows) / count, 1),
         }
     return render(request, "adminpanel/prediction_accuracy.html", {"rows": rows, "summary": summary})
+
+@staff_required
+def sales_report(request):
+    """AD-09: revenue, orders by day and top dishes for a date range (cancelled and refunded orders excluded)."""
+    today = timezone.localdate()
+    data = request.GET if "start" in request.GET else {"start": today - timedelta(days=6), "end": today}
+    form = DateRangeForm(data)
+    report = None
+    if form.is_valid():
+        start, end = form.cleaned_data["start"], form.cleaned_data["end"]
+        # Whole local days: from midnight at the start to midnight after the end.
+        begin = timezone.make_aware(datetime.combine(start, time.min))
+        finish = timezone.make_aware(datetime.combine(end + timedelta(days=1), time.min))
+        orders = (Order.objects.filter(placed_at__gte=begin, placed_at__lt=finish)
+                  .exclude(status="cancelled").exclude(payment_status="refunded"))
+
+        totals = orders.aggregate(revenue=Sum("total"), count=Count("id"))
+        count = totals["count"]
+        revenue = totals["revenue"] or Decimal("0")
+        average = revenue / count if count else Decimal("0")
+
+        # order_by("day") matters: Order has a default ordering that would otherwise break the grouping.
+        per_day = {
+            row["day"]: row
+            for row in orders.annotate(day=TruncDate("placed_at")).values("day")
+            .annotate(orders=Count("id"), revenue=Sum("total")).order_by("day")
+        }
+        days = []
+        day = start
+        while day <= end:
+            row = per_day.get(day)
+            days.append({
+                "date": day,
+                "orders": row["orders"] if row else 0,
+                "revenue": row["revenue"] if row else Decimal("0"),
+            })
+            day += timedelta(days=1)
+
+        line_revenue = ExpressionWrapper(
+            F("price_at_order") * F("quantity"),
+            output_field=DecimalField(max_digits=12, decimal_places=2))
+        top_dishes = (OrderItem.objects.filter(order__in=orders)
+                      .values("dish_name")
+                      .annotate(sold=Sum("quantity"), item_revenue=Sum(line_revenue))
+                      .order_by("-sold", "dish_name"))
+
+        report = {"count": count, "revenue": revenue, "average": average,
+                  "days": days, "top_dishes": top_dishes}
+    return render(request, "adminpanel/sales_report.html", {"form": form, "report": report})
