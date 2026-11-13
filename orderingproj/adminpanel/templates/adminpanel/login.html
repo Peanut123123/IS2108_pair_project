@@ -1,13 +1,24 @@
-<!DOCTYPE html>
-<html>
-<head><title>Staff Login</title></head>
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Staff Login - stuff'd staff</title>
+  <link rel="stylesheet" href="{% static 'storefront/brand.css' %}">
+  <link rel="stylesheet" href="{% static 'adminpanel/admin.css' %}">
+</head>
 <body>
-  <h1>Staff Login</h1>
-  <form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <input type="hidden" name="next" value="{{ next }}">
-    <button type="submit">Log in</button>
-  </form>
+  <div class="login-page">
+    <main class="login-card">
+      <img src="{% static 'storefront/images/logo.jpg' %}" alt="stuff'd">
+      <h1>Staff Login</h1>
+      <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <input type="hidden" name="next" value="{{ next }}">
+        <button type="submit">Log in</button>
+      </form>
+    </main>
+  </div>
 </body>
 </html>

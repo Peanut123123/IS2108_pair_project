@@ -67,6 +67,7 @@ TEMPLATES = [
             'context_processors': [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
+                'adminpanel.context_processors.staff_nav',
                 'django.contrib.messages.context_processors.messages',
             ],
         },

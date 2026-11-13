@@ -1,30 +1,27 @@
-<html>
+{% load static %}<!DOCTYPE html>
+<html lang="en">
     <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Welcome to Stuff'd!</title>
-        </title>        
+        <link rel="stylesheet" href="{% static 'storefront/brand.css' %}">
+        <link rel="stylesheet" href="{% static 'storefront/stuffd.css' %}?v=2">
     </head>
-    <body>
-
-        <div style="width: 100%;">
-
-            <div style="width: 100%; text-align: center; vertical-align: top;">
+    <body style="margin:0">
+        <main class="hub">
+            <div class="hub-inner">
                 <h1>Welcome to Stuff'd!</h1>
-            </div>            
 
-            <div style="width: 20%; float: left; vertical-align: top;">
                 <h2>Main Menu</h2>
                 <ul>
                     <li><a href="{% url 'adminpanel:dashboard' %}">Admin Panel</a></li>
-                    <li><a href="{% url 'home' %}">Online Store</a></li>                        
+                    <li><a href="{% url 'home' %}">Online Store</a></li>
                 </ul>
-            </div>
 
-            <div style="width: 80%; float: left; vertical-align: top;">
                 <h2>About stuff'd</h2>
                 <p>This is a simple online application built using Django.</p>
                 <p>You can manage orders via the Admin Panel, and customers can browse and purchase food in the Online Store.</p>
             </div>
-
-        </div>
+        </main>
     </body>
 </html>

@@ -1,25 +1,25 @@
-<!DOCTYPE html>
-<html>
-<head>
-  <title>Order queue</title>
-  <meta http-equiv="refresh" content="15">
-</head>
-<body>
-  <p><a href="{% url 'adminpanel:dashboard' %}">&larr; Dashboard</a></p>
+{% extends "adminpanel/base.html" %}
+{% block title %}Order queue{% endblock %}
+{% block head %}<meta http-equiv="refresh" content="15">{% endblock %}
+
+{% block content %}
   <h1>Order queue</h1>
 
   <h2>Now</h2>
-  {% for order in now_orders %}
-    {% include "adminpanel/_order_card.html" %}
-  {% empty %}
-    <p>Nothing to cook right now.</p>
-  {% endfor %}
+  <div class="board">
+    {% for order in now_orders %}
+      {% include "adminpanel/_order_card.html" %}
+    {% empty %}
+      <p class="empty">Nothing to cook right now.</p>
+    {% endfor %}
+  </div>
 
   <h2>Upcoming</h2>
-  {% for order in upcoming_orders %}
-    {% include "adminpanel/_order_card.html" %}
-  {% empty %}
-    <p>No upcoming orders.</p>
-  {% endfor %}
-</body>
-</html>
+  <div class="board">
+    {% for order in upcoming_orders %}
+      {% include "adminpanel/_order_card.html" %}
+    {% empty %}
+      <p class="empty">No upcoming orders.</p>
+    {% endfor %}
+  </div>
+{% endblock %}

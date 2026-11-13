@@ -1,32 +1,30 @@
-<!DOCTYPE html>
-<html>
-<head><title>Menu</title></head>
-<body>
-  <p><a href="{% url 'adminpanel:dashboard' %}">&larr; Dashboard</a></p>
-  <h1>Menu</h1>
-  <p><a href="{% url 'menu:dish_create' %}">+ Add dish</a></p>
-  <table border="1" cellpadding="6">
-    <tr><th>Name</th><th>Category</th><th>Price</th><th>Status</th><th>Actions</th></tr>
-    {% for dish in dishes %}
-    <tr>
-      <td>{{ dish.name }}</td>
-      <td>{{ dish.get_category_display }}</td>
-      <td>${{ dish.base_price }}</td>
-      <td>{% if dish.is_available %}Available{% else %}Sold out{% endif %}</td>
-      <td>
-        <a href="{% url 'menu:dish_update' dish.pk %}">Edit</a>
-        <form method="post" action="{% url 'menu:dish_toggle' dish.pk %}" style="display:inline">
-          {% csrf_token %}
-          <button type="submit">{% if dish.is_available %}Mark sold out{% else %}Mark available{% endif %}</button>
-        </form>
-        <a href="{% url 'menu:dish_options' dish.pk %}">Options</a>
-        <a href="{% url 'menu:dish_delete' dish.pk %}">Delete</a>
-        <a href="{% url 'inventory:dish_recipe' dish.pk %}">Ingredients</a>
-      </td>
-    </tr>
-    {% empty %}
-    <tr><td colspan="5">No dishes yet.</td></tr>
-    {% endfor %}
-  </table>
-</body>
-</html>
+{% extends "adminpanel/base.html" %}
+{% block title %}Menu{% endblock %}
+
+{% block content %}
+    <h1>Menu</h1>
+    <p><a href="{% url 'menu:dish_create' %}">+ Add dish</a></p>
+    <table>
+      <tr><th>Name</th><th>Category</th><th>Price</th><th>Status</th><th>Actions</th></tr>
+      {% for dish in dishes %}
+      <tr>
+        <td>{{ dish.name }}</td>
+        <td>{{ dish.get_category_display }}</td>
+        <td>${{ dish.base_price }}</td>
+        <td>{% if dish.is_available %}<span class="tag tag-ok">Available</span>{% else %}<span class="tag tag-alert">Sold out</span>{% endif %}</td>
+        <td>
+          <a href="{% url 'menu:dish_update' dish.pk %}">Edit</a>
+          <form method="post" action="{% url 'menu:dish_toggle' dish.pk %}">
+            {% csrf_token %}
+            <button type="submit">{% if dish.is_available %}Mark sold out{% else %}Mark available{% endif %}</button>
+          </form>
+          <a href="{% url 'menu:dish_options' dish.pk %}">Options</a>
+          <a href="{% url 'menu:dish_delete' dish.pk %}">Delete</a>
+          <a href="{% url 'inventory:dish_recipe' dish.pk %}">Ingredients</a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5">No dishes yet.</td></tr>
+      {% endfor %}
+    </table>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Staff{% endblock %} - stuff'd staff</title>
+  <link rel="stylesheet" href="{% static 'storefront/brand.css' %}">
+  <link rel="stylesheet" href="{% static 'adminpanel/admin.css' %}?v=2">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<div class="shell">
+  <nav class="side" aria-label="Staff panel">
+    <a class="brand" href="{% url 'adminpanel:dashboard' %}">
+      <svg class="logo-mark" width="38" height="38" viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle cx="22" cy="22" r="18.5"/><circle cx="22" cy="22" r="11.5"/><circle cx="22" cy="22" r="5"/></svg>
+      <span><span class="wordmark">stuff'd</span><span class="brand-sub">Staff panel</span></span>
+    </a>
+    {% with url_name=request.resolver_match.url_name ns=request.resolver_match.namespace %}
+    <div class="nav">
+      <div class="nav-group">
+        <ul>
+          <li><a href="{% url 'adminpanel:queue' %}"{% if url_name == 'queue' %} aria-current="page"{% endif %}>Order queue</a></li>
+          {% if nav_is_manager %}<li><a href="{% url 'adminpanel:order_list' %}"{% if url_name == 'order_list' or url_name == 'order_detail' %} aria-current="page"{% endif %}>All orders</a></li>{% endif %}
+        </ul>
+      </div>
+      {% if nav_is_manager %}
+      <div class="nav-group">
+        <p class="nav-label">Menu and stock</p>
+        <ul>
+          <li><a href="{% url 'menu:dish_list' %}"{% if ns == 'menu' %} aria-current="page"{% endif %}>Manage menu</a></li>
+          <li><a href="{% url 'inventory:ingredient_list' %}"{% if ns == 'inventory' %} aria-current="page"{% endif %}>Inventory</a></li>
+        </ul>
+      </div>
+      <div class="nav-group">
+        <p class="nav-label">People</p>
+        <ul>
+          <li><a href="{% url 'adminpanel:customer_list' %}"{% if url_name == 'customer_list' or url_name == 'customer_detail' %} aria-current="page"{% endif %}>Customers</a></li>
+          <li><a href="{% url 'adminpanel:staff_list' %}"{% if url_name == 'staff_list' or url_name == 'staff_create' %} aria-current="page"{% endif %}>Staff accounts</a></li>
+        </ul>
+      </div>
+      <div class="nav-group">
+        <p class="nav-label">Feedback</p>
+        <ul>
+          <li><a href="{% url 'adminpanel:review_list' %}"{% if url_name == 'review_list' %} aria-current="page"{% endif %}>Reviews</a></li>
+          <li><a href="{% url 'adminpanel:support_list' %}"{% if url_name == 'support_list' or url_name == 'support_detail' %} aria-current="page"{% endif %}>Support requests{% if nav_pending_support %} <span class="count">{{ nav_pending_support }}</span>{% endif %}</a></li>
+        </ul>
+      </div>
+      <div class="nav-group">
+        <p class="nav-label">Insight</p>
+        <ul>
+          <li><a href="{% url 'adminpanel:sales_report' %}"{% if url_name == 'sales_report' %} aria-current="page"{% endif %}>Sales reports</a></li>
+          <li><a href="{% url 'adminpanel:prediction_accuracy' %}"{% if url_name == 'prediction_accuracy' %} aria-current="page"{% endif %}>Prediction accuracy</a></li>
+        </ul>
+      </div>
+      <div class="nav-group">
+        <p class="nav-label">Shop</p>
+        <ul>
+          <li><a href="{% url 'adminpanel:opening_hours' %}"{% if url_name == 'opening_hours' %} aria-current="page"{% endif %}>Opening hours</a></li>
+        </ul>
+      </div>
+      {% endif %}
+    </div>
+    {% endwith %}
+    <div class="side-foot">
+      <p class="who">{{ request.user.username }}<span>{{ nav_role_label }}</span></p>
+      <form method="post" action="{% url 'adminpanel:logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="quiet">Log out</button>
+      </form>
+    </div>
+  </nav>
+
+  <main class="main">
+    {% for message in messages %}
+      <div class="flash flash-{{ message.tags }}" role="status">{{ message }}</div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+</body>
+</html>

@@ -1,13 +1,12 @@
-<!DOCTYPE html>
-<html>
-<head><title>Option</title></head>
-<body>
-  <p><a href="{% url 'menu:dish_options' dish.pk %}">&larr; {{ dish.name }} options</a></p>
-  <h1>{% if object %}Edit option{% else %}Add option to {{ group.name }}{% endif %}</h1>
-  <form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Save</button>
-  </form>
-</body>
-</html>
+{% extends "adminpanel/base.html" %}
+{% block title %}Option{% endblock %}
+
+{% block content %}
+  <p class="back"><a href="{% url 'menu:dish_options' dish.pk %}">&larr; {{ dish.name }} options</a></p>
+    <h1>{% if object %}Edit option{% else %}Add option to {{ group.name }}{% endif %}</h1>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit">Save</button>
+    </form>
+{% endblock %}

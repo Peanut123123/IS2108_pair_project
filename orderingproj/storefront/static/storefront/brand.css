@@ -1,0 +1,43 @@
+/* stuff'd brand tokens, shared by the storefront and the staff panel. */
+
+@font-face {
+  font-family: "Archivo";
+  src: url("fonts/archivo-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Colour: taken from the logo (ink black, tagline red) plus one green for "ready". */
+  --ink: #151515;
+  --ink-2: #3a3a37;
+  --ink-3: #5a5a56;
+  --red: #d9261c;
+  --red-dark: #b51e15;
+  --red-tint: #fbe7e5;
+  --green: #1e7a46;
+  --green-tint: #e2f1e8;
+  --paper: #ffffff;
+  --counter: #efefec;
+  --rule: #cfcfcb;
+  --rule-soft: #e2e2de;
+
+  --font: "Archivo", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --radius: 4px;
+  --radius-card: 6px;
+  --focus: 0 0 0 2px var(--paper), 0 0 0 5px var(--ink);
+}
+
+/* The three rings from the logo, used as an order status mark (see orders/_rings.html). */
+.rings { flex: none; }
+.rings circle { fill: none; stroke: var(--rule); stroke-width: 4; }
+.rings-received .r1 { stroke: var(--red); }
+.rings-preparing .r1, .rings-preparing .r2 { stroke: var(--ink); }
+.rings-ready circle { stroke: var(--green); }
+.rings-collected circle { stroke: var(--ink-3); }
+.rings-cancelled circle { stroke: var(--rule); stroke-dasharray: 3 3; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}

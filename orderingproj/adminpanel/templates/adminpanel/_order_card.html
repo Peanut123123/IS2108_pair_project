@@ -1,27 +1,32 @@
-<h3>#{{ order.order_number }}: {{ order.get_status_display }}{% if order.is_late %} LATE{% endif %}</h3>
-<p>
-  {% if order.customer %}{{ order.customer.nickname }}{% else %}Guest {{ order.guest_contact }}{% endif %}
-  | Placed {{ order.placed_at|time:"H:i" }}
-</p>
-{% if order.pickup_time %}
-<p>
-  Start {{ order.kitchen_start_at|time:"H:i" }}
-  · Pickup {{ order.pickup_time|time:"H:i" }}
-  · {% if order.pickup_asap %}ASAP{% else %}Scheduled{% endif %}
-</p>
-{% endif %}
-<ul>
-  {% for item in order.items.all %}
-    <li>
-      {{ item.quantity }} x {{ item.dish_name }}
-      {% for c in item.choices.all %}
-        <br>&nbsp;&nbsp;{{ c.group_name }}: {{ c.option_name }}{% if c.quantity > 1 %} ×{{ c.quantity }}{% endif %}
-      {% endfor %}
-    </li>
-  {% endfor %}
-</ul>
-<form method="post" action="{% url 'adminpanel:advance_order' order.pk %}">
-  {% csrf_token %}
-  <button type="submit">{{ order.next_label }}</button>
-</form>
-<hr>
+<article class="ticket{% if order.is_late %} is-late{% endif %}">
+  <div class="ticket-head">
+    <div>
+      <span class="ticket-no">#{{ order.order_number }}</span>
+      <span class="ticket-status">{{ order.get_status_display }}{% if order.is_late %}<span class="late">LATE</span>{% endif %}</span>
+    </div>
+    {% include "orders/_rings.html" with status=order.status size=48 %}
+  </div>
+  <p class="ticket-meta">
+    {% if order.customer %}{{ order.customer.nickname }}{% else %}Guest {{ order.guest_contact }}{% endif %}
+    | Placed {{ order.placed_at|time:"H:i" }}
+    {% if order.pickup_time %}
+      <br>Start {{ order.kitchen_start_at|time:"H:i" }}
+      · Pickup {{ order.pickup_time|time:"H:i" }}
+      · {% if order.pickup_asap %}ASAP{% else %}Scheduled{% endif %}
+    {% endif %}
+  </p>
+  <ul>
+    {% for item in order.items.all %}
+      <li>
+        {{ item.quantity }} x {{ item.dish_name }}
+        {% for c in item.choices.all %}
+          <span class="sub">{{ c.group_name }}: {{ c.option_name }}{% if c.quantity > 1 %} ×{{ c.quantity }}{% endif %}</span>
+        {% endfor %}
+      </li>
+    {% endfor %}
+  </ul>
+  <form method="post" action="{% url 'adminpanel:advance_order' order.pk %}">
+    {% csrf_token %}
+    <button type="submit">{{ order.next_label }}</button>
+  </form>
+</article>

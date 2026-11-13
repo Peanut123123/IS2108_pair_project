@@ -1,13 +1,12 @@
-<!DOCTYPE html>
-<html>
-<head><title>{{ title }}</title></head>
-<body>
-  <p><a href="{{ back_url }}">&larr; Back</a></p>
-  <h1>{{ title }}</h1>
-  <form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Save</button>
-  </form>
-</body>
-</html>
+{% extends "adminpanel/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+  <p class="back"><a href="{{ back_url }}">&larr; Back</a></p>
+    <h1>{{ title }}</h1>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit">Save</button>
+    </form>
+{% endblock %}

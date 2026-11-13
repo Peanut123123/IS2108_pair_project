@@ -1,32 +1,32 @@
-<!DOCTYPE html>
-<html>
-<head><title>Prediction accuracy</title></head>
-<body>
-  <p><a href="{% url 'adminpanel:dashboard' %}">&larr; Dashboard</a></p>
-  <h1>Ready-time prediction accuracy</h1>
-  <p>Compares the model's estimated wait with the real time from placing an order to it being ready.
-     Only "as soon as possible" orders are counted.</p>
+{% extends "adminpanel/base.html" %}
+{% block title %}Prediction accuracy{% endblock %}
 
-  {% if summary %}
-    <p>Orders measured: <strong>{{ summary.count }}</strong></p>
-    <p>Mean absolute error: <strong>{{ summary.mae }} min</strong></p>
-    <p>Average error: <strong>{{ summary.bias }} min</strong>
-       ({% if summary.bias > 0 %}orders usually take longer than predicted{% elif summary.bias < 0 %}orders are usually ready earlier than predicted{% else %}no overall bias{% endif %})</p>
+{% block content %}
+    <h1>Ready-time prediction accuracy</h1>
+    <p>Compares the model's estimated wait with the real time from placing an order to it being ready.
+       Only "as soon as possible" orders are counted.</p>
 
-    <table border="1" cellpadding="6">
-      <tr><th>Order</th><th>Placed</th><th>Predicted (min)</th><th>Actual (min)</th><th>Error (min)</th></tr>
-      {% for r in rows %}
-        <tr>
-          <td>#{{ r.order.order_number }}</td>
-          <td>{{ r.order.placed_at|date:"d M Y H:i" }}</td>
-          <td>{{ r.predicted }}</td>
-          <td>{{ r.actual }}</td>
-          <td>{{ r.error }}</td>
-        </tr>
-      {% endfor %}
-    </table>
-  {% else %}
-    <p>No orders have been marked ready yet, so there is nothing to measure.</p>
-  {% endif %}
-</body>
-</html>
+    {% if summary %}
+      <div class="stats">
+        <p>Orders measured: <strong>{{ summary.count }}</strong></p>
+        <p>Mean absolute error: <strong>{{ summary.mae }} min</strong></p>
+      </div>
+      <p>Average error: <strong>{{ summary.bias }} min</strong>
+         ({% if summary.bias > 0 %}orders usually take longer than predicted{% elif summary.bias < 0 %}orders are usually ready earlier than predicted{% else %}no overall bias{% endif %})</p>
+
+      <table>
+        <tr><th>Order</th><th>Placed</th><th>Predicted (min)</th><th>Actual (min)</th><th>Error (min)</th></tr>
+        {% for r in rows %}
+          <tr>
+            <td>#{{ r.order.order_number }}</td>
+            <td>{{ r.order.placed_at|date:"d M Y H:i" }}</td>
+            <td>{{ r.predicted }}</td>
+            <td>{{ r.actual }}</td>
+            <td>{{ r.error }}</td>
+          </tr>
+        {% endfor %}
+      </table>
+    {% else %}
+      <p>No orders have been marked ready yet, so there is nothing to measure.</p>
+    {% endif %}
+{% endblock %}

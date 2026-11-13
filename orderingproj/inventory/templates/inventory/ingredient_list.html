@@ -1,29 +1,27 @@
-<!DOCTYPE html>
-<html>
-<head><title>Inventory</title></head>
-<body>
-  <p><a href="{% url 'adminpanel:dashboard' %}">&larr; Dashboard</a></p>
-  <h1>Inventory</h1>
-  {% if low_count %}
-    <p><strong>{{ low_count }} ingredient{{ low_count|pluralize }} low on stock.</strong></p>
-  {% endif %}
-  <p><a href="{% url 'inventory:ingredient_create' %}">+ Add ingredient</a></p>
-  <table border="1" cellpadding="6">
-    <tr><th>Ingredient</th><th>In stock</th><th>Low-stock level</th><th>Status</th><th>Actions</th></tr>
-    {% for i in ingredients %}
-    <tr {% if i.is_low %}style="background:#fdd"{% endif %}>
-      <td>{{ i.name }}</td>
-      <td>{{ i.stock_quantity }} {{ i.unit }}</td>
-      <td>{{ i.low_stock_threshold }} {{ i.unit }}</td>
-      <td>{% if i.is_low %}<strong>LOW</strong>{% else %}OK{% endif %}</td>
-      <td>
-        <a href="{% url 'inventory:ingredient_restock' i.pk %}">Restock</a>
-        <a href="{% url 'inventory:ingredient_update' i.pk %}">Edit</a>
-      </td>
-    </tr>
-    {% empty %}
-    <tr><td colspan="5">No ingredients yet.</td></tr>
-    {% endfor %}
-  </table>
-</body>
-</html>
+{% extends "adminpanel/base.html" %}
+{% block title %}Inventory{% endblock %}
+
+{% block content %}
+    <h1>Inventory</h1>
+    {% if low_count %}
+      <p class="flash flash-error"><strong>{{ low_count }} ingredient{{ low_count|pluralize }} low on stock.</strong></p>
+    {% endif %}
+    <p><a href="{% url 'inventory:ingredient_create' %}">+ Add ingredient</a></p>
+    <table>
+      <tr><th>Ingredient</th><th>In stock</th><th>Low-stock level</th><th>Status</th><th>Actions</th></tr>
+      {% for i in ingredients %}
+      <tr{% if i.is_low %} class="is-low"{% endif %}>
+        <td>{{ i.name }}</td>
+        <td>{{ i.stock_quantity }} {{ i.unit }}</td>
+        <td>{{ i.low_stock_threshold }} {{ i.unit }}</td>
+        <td>{% if i.is_low %}<span class="tag tag-alert">LOW</span>{% else %}<span class="tag tag-ok">OK</span>{% endif %}</td>
+        <td>
+          <a href="{% url 'inventory:ingredient_restock' i.pk %}">Restock</a>
+          <a href="{% url 'inventory:ingredient_update' i.pk %}">Edit</a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5">No ingredients yet.</td></tr>
+      {% endfor %}
+    </table>
+{% endblock %}

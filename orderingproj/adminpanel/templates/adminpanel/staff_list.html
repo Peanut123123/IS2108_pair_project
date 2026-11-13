@@ -1,43 +1,40 @@
-<!DOCTYPE html>
-<html>
-<head><title>Staff accounts</title></head>
-<body>
-  <p><a href="{% url 'adminpanel:dashboard' %}">&larr; Dashboard</a></p>
-  <h1>Staff accounts</h1>
-  {% for message in messages %}<p><strong>{{ message }}</strong></p>{% endfor %}
-  <p><a href="{% url 'adminpanel:staff_create' %}">Add a staff account</a></p>
-  <p>Managers can use the whole panel. Kitchen staff can only use the order queue.</p>
+{% extends "adminpanel/base.html" %}
+{% block title %}Staff accounts{% endblock %}
 
-  <table border="1" cellpadding="6">
-    <tr><th>Username</th><th>Role</th><th>Active</th><th>Change role</th><th></th></tr>
-    {% for row in rows %}
-      <tr>
-        <td>{{ row.user.username }}{% if row.user == request.user %} (you){% endif %}</td>
-        <td>{{ row.role_label }}</td>
-        <td>{% if row.user.is_active %}Yes{% else %}No{% endif %}</td>
-        <td>
-          {% if row.user != request.user %}
-            <form method="post" action="{% url 'adminpanel:staff_set_role' row.user.pk %}">
-              {% csrf_token %}
-              <select name="role">
-                {% for value, label in role_choices %}
-                  <option value="{{ value }}"{% if value == row.role %} selected{% endif %}>{{ label }}</option>
-                {% endfor %}
-              </select>
-              <button type="submit">Save</button>
-            </form>
-          {% endif %}
-        </td>
-        <td>
-          {% if row.user != request.user %}
-            <form method="post" action="{% url 'adminpanel:staff_toggle_active' row.user.pk %}">
-              {% csrf_token %}
-              <button type="submit">{% if row.user.is_active %}Deactivate{% else %}Reactivate{% endif %}</button>
-            </form>
-          {% endif %}
-        </td>
-      </tr>
-    {% endfor %}
-  </table>
-</body>
-</html>
+{% block content %}
+    <h1>Staff accounts</h1>
+    <p><a href="{% url 'adminpanel:staff_create' %}">Add a staff account</a></p>
+    <p>Managers can use the whole panel. Kitchen staff can only use the order queue.</p>
+
+    <table>
+      <tr><th>Username</th><th>Role</th><th>Active</th><th>Change role</th><th></th></tr>
+      {% for row in rows %}
+        <tr>
+          <td>{{ row.user.username }}{% if row.user == request.user %} (you){% endif %}</td>
+          <td>{{ row.role_label }}</td>
+          <td>{% if row.user.is_active %}Yes{% else %}No{% endif %}</td>
+          <td>
+            {% if row.user != request.user %}
+              <form method="post" action="{% url 'adminpanel:staff_set_role' row.user.pk %}">
+                {% csrf_token %}
+                <select name="role">
+                  {% for value, label in role_choices %}
+                    <option value="{{ value }}"{% if value == row.role %} selected{% endif %}>{{ label }}</option>
+                  {% endfor %}
+                </select>
+                <button type="submit">Save</button>
+              </form>
+            {% endif %}
+          </td>
+          <td>
+            {% if row.user != request.user %}
+              <form method="post" action="{% url 'adminpanel:staff_toggle_active' row.user.pk %}">
+                {% csrf_token %}
+                <button type="submit">{% if row.user.is_active %}Deactivate{% else %}Reactivate{% endif %}</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </table>
+{% endblock %}

@@ -1,13 +1,12 @@
-<!DOCTYPE html>
-<html>
-<head><title>Dish</title></head>
-<body>
-  <p><a href="{% url 'menu:dish_list' %}">&larr; Menu</a></p>
-  <h1>{% if object %}Edit {{ object.name }}{% else %}Add dish{% endif %}</h1>
-  <form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Save</button>
-  </form>
-</body>
-</html>
+{% extends "adminpanel/base.html" %}
+{% block title %}Dish{% endblock %}
+
+{% block content %}
+  <p class="back"><a href="{% url 'menu:dish_list' %}">&larr; Menu</a></p>
+    <h1>{% if object %}Edit {{ object.name }}{% else %}Add dish{% endif %}</h1>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit">Save</button>
+    </form>
+{% endblock %}

@@ -1,41 +1,40 @@
-<!DOCTYPE html>
-<html>
-<head><title>Options</title></head>
-<body>
-  <p><a href="{% url 'menu:dish_list' %}">&larr; Menu</a></p>
-  <h1>Options for {{ dish.name }}</h1>
-  <p><a href="{% url 'menu:group_create' dish.pk %}">+ Add option group</a></p>
+{% extends "adminpanel/base.html" %}
+{% block title %}Options{% endblock %}
 
-  {% for group in dish.option_groups.all %}
-    <h2>{{ group.name }} (choose {{ group.min_choices }} to {{ group.max_choices }})</h2>
-    <p>
-      <a href="{% url 'menu:group_update' group.pk %}">Edit group</a>
-      <a href="{% url 'menu:group_delete' group.pk %}">Delete group</a>
-      <a href="{% url 'menu:option_create' group.pk %}">+ Add option</a>
-    </p>
-    <table border="1" cellpadding="6">
-      <tr><th>Name</th><th>Extra price</th><th>Extra portion price</th><th>Status</th><th>Actions</th></tr>
-      {% for option in group.options.all %}
-      <tr>
-        <td>{{ option.name }}</td>
-        <td>${{ option.extra_price }}</td>
-        <td>${{ option.extra_portion_price }}</td>
-        <td>{% if option.is_available %}Available{% else %}Sold out{% endif %}</td>
-        <td>
-          <a href="{% url 'menu:option_update' option.pk %}">Edit</a>
-          <form method="post" action="{% url 'menu:option_toggle' option.pk %}" style="display:inline">
-            {% csrf_token %}
-            <button type="submit">{% if option.is_available %}Mark sold out{% else %}Mark available{% endif %}</button>
-          </form>
-          <a href="{% url 'menu:option_delete' option.pk %}">Delete</a>
-        </td>
-      </tr>
-      {% empty %}
-      <tr><td colspan="5">No options yet.</td></tr>
-      {% endfor %}
-    </table>
-  {% empty %}
-    <p>No option groups yet.</p>
-  {% endfor %}
-</body>
-</html>
+{% block content %}
+  <p class="back"><a href="{% url 'menu:dish_list' %}">&larr; Menu</a></p>
+    <h1>Options for {{ dish.name }}</h1>
+    <p><a href="{% url 'menu:group_create' dish.pk %}">+ Add option group</a></p>
+
+    {% for group in dish.option_groups.all %}
+      <h2>{{ group.name }} (choose {{ group.min_choices }} to {{ group.max_choices }})</h2>
+      <p>
+        <a href="{% url 'menu:group_update' group.pk %}">Edit group</a>
+        <a href="{% url 'menu:group_delete' group.pk %}">Delete group</a>
+        <a href="{% url 'menu:option_create' group.pk %}">+ Add option</a>
+      </p>
+      <table>
+        <tr><th>Name</th><th>Extra price</th><th>Extra portion price</th><th>Status</th><th>Actions</th></tr>
+        {% for option in group.options.all %}
+        <tr>
+          <td>{{ option.name }}</td>
+          <td>${{ option.extra_price }}</td>
+          <td>${{ option.extra_portion_price }}</td>
+          <td>{% if option.is_available %}<span class="tag tag-ok">Available</span>{% else %}<span class="tag tag-alert">Sold out</span>{% endif %}</td>
+          <td>
+            <a href="{% url 'menu:option_update' option.pk %}">Edit</a>
+            <form method="post" action="{% url 'menu:option_toggle' option.pk %}">
+              {% csrf_token %}
+              <button type="submit">{% if option.is_available %}Mark sold out{% else %}Mark available{% endif %}</button>
+            </form>
+            <a href="{% url 'menu:option_delete' option.pk %}">Delete</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5">No options yet.</td></tr>
+        {% endfor %}
+      </table>
+    {% empty %}
+      <p>No option groups yet.</p>
+    {% endfor %}
+{% endblock %}
