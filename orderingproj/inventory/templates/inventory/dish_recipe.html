@@ -8,7 +8,7 @@
 
     <h2>The dish itself (per unit)</h2>
     <p><a href="{% url 'inventory:dish_use_add' dish.pk %}">+ Add ingredient</a></p>
-    <table>
+    <table class="recipe">
       {% for use in dish.ingredient_uses.all %}
       <tr>
         <td>{{ use.ingredient.name }}</td>
@@ -20,7 +20,7 @@
         </td>
       </tr>
       {% empty %}
-      <tr><td>None recorded.</td></tr>
+      <tr><td colspan="3">None recorded.</td></tr>
       {% endfor %}
     </table>
 
@@ -29,7 +29,7 @@
       {% for option in group.options.all %}
         <h3>{{ option.name }} (per portion)
           <a href="{% url 'inventory:option_use_add' option.pk %}">+ Add ingredient</a></h3>
-        <table>
+        <table class="recipe">
           {% for use in option.ingredient_uses.all %}
           <tr>
             <td>{{ use.ingredient.name }}</td>
@@ -41,7 +41,7 @@
             </td>
           </tr>
           {% empty %}
-          <tr><td>None recorded.</td></tr>
+          <tr><td colspan="3">None recorded.</td></tr>
           {% endfor %}
         </table>
       {% endfor %}
