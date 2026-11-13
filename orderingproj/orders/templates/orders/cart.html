@@ -66,6 +66,7 @@
       {% else %}
         <button type="button" class="btn btn-primary mt-3" disabled>Checkout</button>
       {% endif %}
+      {% include 'orders/_addons.html' with next=request.path %}
     {% else %}
       <p>Your cart is empty.</p>
     {% endif %}

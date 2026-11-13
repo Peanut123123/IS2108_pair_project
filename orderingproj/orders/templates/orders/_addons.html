@@ -1,0 +1,33 @@
+{% comment %}
+  SF-13 "Add to your meal": add-on suggestions from M2 (menu.ml.suggest_addons).
+  Include with: {% include 'orders/_addons.html' with next=request.path %}
+{% endcomment %}
+{% if addons %}
+  <section class="card border-warning mt-4">
+    <div class="card-body">
+      <h2 class="h5 mb-1">Add to your meal</h2>
+      <p class="text-muted small mb-3">Customers who ordered what's in your cart often add these.</p>
+      <div class="row g-2">
+        {% for addon in addons %}
+          <div class="col-12 col-md-4">
+            <div class="border rounded p-2 h-100 d-flex justify-content-between align-items-center">
+              <div>
+                <strong>{{ addon.dish.name }}</strong><br>
+                <small class="text-muted">${{ addon.dish.base_price }}</small>
+              </div>
+              {% if addon.needs_choices %}
+                <a href="{% url 'customise' addon.dish.pk %}" class="btn btn-sm btn-outline-primary">Choose</a>
+              {% else %}
+                <form method="post" action="{% url 'add_addon' addon.dish.pk %}" class="m-0">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ next }}">
+                  <button type="submit" class="btn btn-sm btn-warning">+ Add</button>
+                </form>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+{% endif %}

@@ -14,6 +14,7 @@ from django.http import Http404
 from django.views.decorators.http import require_POST
 
 from inventory.services import deduct_stock, restore_stock
+from menu.ml import suggest_addons
 from menu.models import Dish
 
 from . import ml
@@ -293,6 +294,55 @@ def remove_cart_item(request, index):
     return redirect('cart')
 
 
+ADDON_LIMIT = 3
+
+
+def addon_suggestions(items):
+    """SF-13: up to 3 sides or drinks the customer is likely to want, from
+    Davin's M2 association rules (menu.ml.suggest_addons). Nothing is
+    suggested for an empty cart."""
+    names = [item['name'] for item in items if item['quantity'] > 0]
+    if not names:
+        return []
+    suggested = suggest_addons(names, limit=ADDON_LIMIT)
+    dishes = {d.name: d for d in Dish.objects.filter(name__in=suggested, is_available=True)
+              .prefetch_related('option_groups')}
+    return [{
+        'dish': dishes[name],
+        # Add-ons with required choices go to the customise page instead.
+        'needs_choices': any(g.min_choices > 0 for g in dishes[name].option_groups.all()),
+    } for name in suggested if name in dishes]
+
+
+@require_POST
+def add_addon(request, dish_id):
+    """One-click 'Add' for a suggested side or drink, then back to the page
+    the customer was on (cart or checkout)."""
+    back = request.POST.get('next', '')
+    if not url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()}):
+        back = reverse('cart')
+    dish = find_dish(dish_id)
+    if dish is None or not dish.is_available:
+        messages.error(request, 'Sorry, that item is no longer available.')
+        return redirect(back)
+    if any(g.min_choices > 0 for g in dish.option_groups.all()):
+        return redirect('customise', dish_id=dish.pk)
+
+    items = get_cart(request)
+    # Same plain item already in the cart: just add one more.
+    for item in items:
+        if item['dish_id'] == dish.pk and not item['choices']:
+            item['quantity'] = min(item['quantity'] + 1, MAX_QUANTITY)
+            break
+    else:
+        unit, choices, notes = price_item(dish, {})
+        items.append({'dish_id': dish.pk, 'name': dish.name, 'price': money(unit),
+                      'choices': choices, 'notes': notes, 'quantity': 1})
+    save_cart(request, items)
+    messages.success(request, f'Added {dish.name} to your order.')
+    return redirect(back)
+
+
 def cart(request):
     items = get_cart(request)
     for item in items:
@@ -306,6 +356,7 @@ def cart(request):
         'total': total,
         'max_quantity': MAX_QUANTITY,
         'has_items_to_order': has_items_to_order,
+        'addons': addon_suggestions(items),
     })
 
 
@@ -463,6 +514,7 @@ def checkout(request):
         'slots': [{'value': slot_value(slot), 'time': slot} for slot in slots],
         'selected': request.session.get('pickup_choice', 'asap'),
         'error': error,
+        'addons': addon_suggestions(items),
     })
 
 
