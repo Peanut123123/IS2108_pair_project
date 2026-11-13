@@ -280,3 +280,27 @@ class OpeningHoursTests(TestCase):
         r = self.client.post(reverse("adminpanel:opening_hours"), data)
         self.assertEqual(r.status_code, 200)
         self.assertTrue(OpeningHours.objects.filter(close_time__hour=21).exists())
+
+class QueuePortionDisplayTests(TestCase):
+    """The kitchen queue shows ×N for extra option portions."""
+
+    def setUp(self):
+        from orders.models import OrderItem, OrderItemChoice
+        User = get_user_model()
+        self.staff = User.objects.create_user("staff_p", password="Staff#2026", is_staff=True)
+        order = Order.objects.create(total="9.00", estimated_wait_minutes=10)
+        item = OrderItem.objects.create(
+            order=order, dish_id=1, dish_name="Rice Bowl", price_at_order="9.00", quantity=1)
+        OrderItemChoice.objects.create(item=item, group_name="Protein", option_name="Chicken", quantity=2)
+        OrderItemChoice.objects.create(item=item, group_name="Sauce", option_name="Mayo", quantity=1)
+
+    def test_extra_portions_show_multiplier(self):
+        self.client.force_login(self.staff)
+        r = self.client.get(reverse("adminpanel:queue"))
+        self.assertContains(r, "Protein: Chicken ×2")
+
+    def test_single_portion_has_no_multiplier(self):
+        self.client.force_login(self.staff)
+        r = self.client.get(reverse("adminpanel:queue"))
+        self.assertContains(r, "Sauce: Mayo")
+        self.assertNotContains(r, "Mayo ×1")
