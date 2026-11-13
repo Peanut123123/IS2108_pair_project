@@ -7,6 +7,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from accounts.models import Customer
+from inventory.models import DishIngredient, Ingredient, OptionIngredient, StockMovement
 from . import ml, recommendations
 from menu.models import Dish, Option
 
@@ -1082,3 +1083,148 @@ class SupportRequestTests(TestCase):
         self.assertRedirects(other.post(self.report_url, {'category': 'quality', 'item': 'whole',
                                                          'description': 'x'}), reverse('menu'))
         self.assertEqual(SupportRequest.objects.count(), 1)
+
+
+class StockDeductionTests(TestCase):
+    """Paying for an order takes its ingredients off the admin panel's stock."""
+
+    fixtures = ["menu"]
+
+    def setUp(self):
+        self.client.post(reverse('guest_start'), {'phone': '91234567'})
+        self.tortilla = Ingredient.objects.create(name='Tortilla', unit='pcs', stock_quantity=10)
+        self.chicken = Ingredient.objects.create(name='Chicken', unit='g', stock_quantity=1000)
+        DishIngredient.objects.create(dish_id=1, ingredient=self.tortilla, quantity=1)      # 1 per burrito
+        self.chicken_option = Option.objects.get(group__dish_id=1, group__name='Protein', name='Chicken')
+        OptionIngredient.objects.create(option=self.chicken_option, ingredient=self.chicken, quantity=100)
+
+    def stock(self, ingredient):
+        ingredient.refresh_from_db()
+        return ingredient.stock_quantity
+
+    def add_burrito(self, chicken_portions=1, quantity=1):
+        wrap = Option.objects.get(group__dish_id=1, group__name='Wrap', name='Flour')
+        self.client.post(reverse('customise', args=[1]), {
+            f'opt-{wrap.pk}': 1,
+            f'opt-{self.chicken_option.pk}': chicken_portions,
+        })
+        for _ in range(quantity - 1):
+            self.client.post(reverse('update_quantity', args=[0]), {'action': 'increase'})
+
+    def test_paying_deducts_dish_and_option_ingredients(self):
+        self.add_burrito(quantity=2)
+        self.client.post(reverse('payment'))
+        self.assertEqual(self.stock(self.tortilla), Decimal('8'))      # 10 - 2 burritos
+        self.assertEqual(self.stock(self.chicken), Decimal('800'))     # 1000 - 2 x 100 g
+
+    def test_extra_portions_deduct_more(self):
+        self.add_burrito(chicken_portions=2)
+        self.client.post(reverse('payment'))
+        self.assertEqual(self.stock(self.chicken), Decimal('800'))     # 2 portions x 100 g
+
+    def test_deduction_is_recorded_against_the_order(self):
+        self.add_burrito()
+        self.client.post(reverse('payment'))
+        order = Order.objects.get()
+        reasons = set(StockMovement.objects.filter(order_id=order.pk).values_list('reason', flat=True))
+        self.assertEqual(reasons, {StockMovement.ORDER})
+
+    def test_nothing_deducted_until_payment(self):
+        self.add_burrito()
+        self.client.get(reverse('payment'))
+        self.assertEqual(self.stock(self.chicken), Decimal('1000'))
+
+    def test_using_the_last_chicken_marks_it_sold_out(self):
+        self.chicken.stock_quantity = 100
+        self.chicken.save()
+        self.add_burrito()
+        self.client.post(reverse('payment'))
+        self.chicken_option.refresh_from_db()
+        self.assertFalse(self.chicken_option.is_available)
+
+    def test_dishes_without_recipes_still_order_fine(self):
+        self.client.post(reverse('customise', args=[6]), {})                # Iced Lemon Tea, no recipe
+        self.assertRedirects(self.client.post(reverse('payment')),
+                             reverse('order_confirmation', args=[Order.objects.get().pk]))
+
+
+class CancelOrderTests(TestCase):
+    """SF-17: cancel an order before the kitchen starts it; refund and restock."""
+
+    fixtures = ["menu"]
+
+    def setUp(self):
+        self.client.post(reverse('guest_start'), {'phone': '91234567'})
+        self.chicken = Ingredient.objects.create(name='Chicken', unit='g', stock_quantity=1000)
+        option = Option.objects.get(group__dish_id=1, group__name='Protein', name='Chicken')
+        OptionIngredient.objects.create(option=option, ingredient=self.chicken, quantity=100)
+        self.client.post(reverse('customise', args=[1]), {'Wrap': 'Flour', 'Protein': 'Chicken'})
+        self.client.post(reverse('payment'))
+        self.order = Order.objects.get()
+        self.url = reverse('cancel_order', args=[self.order.pk])
+
+    def chicken_stock(self):
+        self.chicken.refresh_from_db()
+        return self.chicken.stock_quantity
+
+    def test_confirmation_page_shows_refund(self):
+        response = self.client.get(self.url)
+        self.assertContains(response, 'Cancel this order?')
+        self.assertContains(response, f'${self.order.total}')
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.status, 'received')     # GET changes nothing
+
+    def test_cancel_refunds_and_restores_stock(self):
+        self.assertEqual(self.chicken_stock(), Decimal('900'))
+        response = self.client.post(self.url)
+        self.assertRedirects(response, reverse('order_tracking', args=[self.order.pk]),
+                             fetch_redirect_response=False)
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.status, 'cancelled')
+        self.assertEqual(self.order.payment_status, 'refunded')
+        self.assertEqual(self.chicken_stock(), Decimal('1000'))
+        page = self.client.get(response.url)
+        self.assertContains(page, 'has been cancelled')
+        self.assertNotContains(page, 'Cancel order</a>')
+
+    def test_cannot_cancel_once_kitchen_started(self):
+        self.order.status = 'preparing'
+        self.order.save()
+        response = self.client.post(self.url)
+        self.assertRedirects(response, reverse('order_tracking', args=[self.order.pk]),
+                             fetch_redirect_response=False)
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.status, 'preparing')
+        self.assertEqual(self.order.payment_status, 'paid')
+        self.assertEqual(self.chicken_stock(), Decimal('900'))
+
+    def test_cancelling_twice_restores_stock_once(self):
+        self.client.post(self.url)
+        self.client.post(self.url)
+        self.assertEqual(self.chicken_stock(), Decimal('1000'))
+
+    def test_button_shows_only_while_received(self):
+        tracking = reverse('order_tracking', args=[self.order.pk])
+        self.assertContains(self.client.get(tracking), 'Cancel order</a>')
+        self.order.status = 'preparing'
+        self.order.save()
+        self.assertNotContains(self.client.get(tracking), 'Cancel order</a>')
+
+    def test_other_browser_cannot_cancel(self):
+        other = self.client_class()
+        self.assertRedirects(other.post(self.url), reverse('menu'))
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.status, 'received')
+
+    def test_logged_in_customer_can_cancel_from_history(self):
+        from django.contrib.auth.models import User
+        user = User.objects.create_user('jia21', password='Burrito-Lover-2026')
+        Customer.objects.create(user=user, nickname='Jia', age=21, employment_status='student')
+        self.order.customer = user.customer
+        self.order.save()
+        client = self.client_class()
+        client.force_login(user)
+        self.assertContains(client.get(reverse('order_history')), f'href="{self.url}"')
+        client.post(self.url)
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.status, 'cancelled')
