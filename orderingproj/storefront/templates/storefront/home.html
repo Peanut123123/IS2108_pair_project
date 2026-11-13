@@ -1,31 +1,28 @@
-{% load static %}
-
-<html>
+{% load static %}<!DOCTYPE html>
+<html lang="en">
     <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>stuff'd - Order Online</title>
+        <link rel="stylesheet" href="{% static 'storefront/brand.css' %}">
+        <link rel="stylesheet" href="{% static 'storefront/stuffd.css' %}?v=2">
     </head>
-    <body>
-        <div style="width: 100%; text-align: center;">
-            <div style="width: 80%; margin: 0 auto;">
-                <img src="{% static 'storefront/images/logo.jpg' %}" alt="stuff'd logo" width="80%" height=auto />
-            </div>
+    <body style="margin:0">
+        <main class="landing">
+            <div class="landing-inner">
+                <img src="{% static 'storefront/images/logo.jpg' %}" alt="stuff'd logo" />
 
-            <div style="width: 80%; margin: 0 auto;">
-                <h2>Estimated Waiting Time: ~{{ wait }} min</h2>
-            </div>
+                <p class="wait">Estimated Waiting Time: ~{{ wait }} min</p>
 
-            <div style="width: 80%; margin: 0 auto;">
                 {% if user.is_authenticated %}
-                <p>Welcome back, {% if user.customer %}{{ user.customer.nickname }}{% else %}{{ user.username }}{% endif %}!</p>
-                <a href="{% url 'menu' %}" style="display: inline-flex; align-items: center; justify-content: center; width: 160px; height: 50px; text-decoration: none; font-size: 1.25rem; font-weight: bold; border-radius: 8px; background: #222; color: #fff;">Order</a>
+                <p class="welcome">Welcome back, {% if user.customer %}{{ user.customer.nickname }}{% else %}{{ user.username }}{% endif %}!</p>
+                <a class="cta" href="{% url 'menu' %}">Order</a>
                 {% else %}
-                <a href="{% url 'accounts:login' %}" style="display: inline-flex; align-items: center; justify-content: center; width: 160px; height: 50px; text-decoration: none; font-size: 1.25rem; font-weight: bold; border-radius: 8px; background: #222; color: #fff;">Log in</a>
-
-                <div style="margin-top: 40px;">
-                    <a href="{% url 'guest_start' %}" style="display: inline-flex; align-items: center; justify-content: center; width: 160px; height: 50px; text-decoration: none; font-size: 1.25rem; font-weight: bold; border-radius: 8px; background: #fff; color: #222; border: 2px solid #222;">Order as guest</a>
-                </div>
+                <p class="welcome">Pick up in store. No waiting in line.</p>
+                <a class="cta" href="{% url 'accounts:login' %}">Log in</a>
+                <a class="cta-quiet" href="{% url 'guest_start' %}">Order as guest</a>
                 {% endif %}
             </div>
-        </div>
+        </main>
     </body>
 </html>

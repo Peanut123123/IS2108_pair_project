@@ -1,34 +1,32 @@
-<!DOCTYPE html>
-<html>
-<head><title>Customers</title></head>
-<body>
-  <p><a href="{% url 'adminpanel:dashboard' %}">&larr; Dashboard</a></p>
-  <h1>Customers</h1>
+{% extends "adminpanel/base.html" %}
+{% block title %}Customers{% endblock %}
 
-  <form method="get">
-    <input type="text" name="q" value="{{ q }}" placeholder="Nickname or username">
-    <button type="submit">Search</button>
-  </form>
+{% block content %}
+    <h1>Customers</h1>
 
-  <table border="1" cellpadding="6">
-    <tr>
-      <th>Nickname</th><th>Username</th><th>Age</th>
-      <th>Employment</th><th>Joined</th><th>Orders</th><th>Active</th><th></th>
-    </tr>
-    {% for c in customers %}
+    <form method="get">
+      <input type="text" name="q" value="{{ q }}" placeholder="Nickname or username">
+      <button type="submit">Search</button>
+    </form>
+
+    <table>
       <tr>
-        <td>{{ c.nickname }}</td>
-        <td>{{ c.user.username }}</td>
-        <td>{{ c.age }}</td>
-        <td>{{ c.get_employment_status_display }}</td>
-        <td>{{ c.created_at|date:"d M Y" }}</td>
-        <td>{{ c.order_count }}</td>
-        <td>{% if c.user.is_active %}Yes{% else %}No{% endif %}</td>
-        <td><a href="{% url 'adminpanel:customer_detail' c.pk %}">View</a></td>
+        <th>Nickname</th><th>Username</th><th>Age</th>
+        <th>Employment</th><th>Joined</th><th>Orders</th><th>Active</th><th></th>
       </tr>
-    {% empty %}
-      <tr><td colspan="8">No customers found.</td></tr>
-    {% endfor %}
-  </table>
-</body>
-</html>
+      {% for c in customers %}
+        <tr>
+          <td>{{ c.nickname }}</td>
+          <td>{{ c.user.username }}</td>
+          <td>{{ c.age }}</td>
+          <td>{{ c.get_employment_status_display }}</td>
+          <td>{{ c.created_at|date:"d M Y" }}</td>
+          <td>{{ c.order_count }}</td>
+          <td>{% if c.user.is_active %}Yes{% else %}No{% endif %}</td>
+          <td><a href="{% url 'adminpanel:customer_detail' c.pk %}">View</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8">No customers found.</td></tr>
+      {% endfor %}
+    </table>
+{% endblock %}

@@ -1,12 +1,11 @@
-<!DOCTYPE html>
-<html>
-<head><title>Delete dish</title></head>
-<body>
+{% extends "adminpanel/base.html" %}
+{% block title %}Delete dish{% endblock %}
+
+{% block content %}
   <h1>Delete {{ object.name }}?</h1>
-  <form method="post">
-    {% csrf_token %}
-    <button type="submit">Yes, delete</button>
-    <a href="{% url 'menu:dish_list' %}">Cancel</a>
-  </form>
-</body>
-</html>
+    <form method="post">
+      {% csrf_token %}
+      <button type="submit" class="danger">Yes, delete</button>
+      <a href="{% url 'menu:dish_list' %}">Cancel</a>
+    </form>
+{% endblock %}

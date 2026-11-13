@@ -1,50 +1,49 @@
-<!DOCTYPE html>
-<html>
-<head><title>Ingredients for {{ dish.name }}</title></head>
-<body>
-  <p><a href="{% url 'menu:dish_list' %}">&larr; Menu</a> |
-     <a href="{% url 'inventory:ingredient_list' %}">Inventory</a></p>
-  <h1>Ingredients used by {{ dish.name }}</h1>
+{% extends "adminpanel/base.html" %}
+{% block title %}Ingredients for {{ dish.name }}{% endblock %}
 
-  <h2>The dish itself (per unit)</h2>
-  <p><a href="{% url 'inventory:dish_use_add' dish.pk %}">+ Add ingredient</a></p>
-  <table border="1" cellpadding="6">
-    {% for use in dish.ingredient_uses.all %}
-    <tr>
-      <td>{{ use.ingredient.name }}</td>
-      <td>{{ use.quantity }} {{ use.ingredient.unit }}</td>
-      <td>
-        <form method="post" action="{% url 'inventory:remove_use' 'dish' use.pk %}" style="display:inline">
-          {% csrf_token %}<button type="submit">Remove</button>
-        </form>
-      </td>
-    </tr>
-    {% empty %}
-    <tr><td>None recorded.</td></tr>
-    {% endfor %}
-  </table>
+{% block content %}
+  <p class="back"><a href="{% url 'menu:dish_list' %}">&larr; Menu</a> |
+       <a href="{% url 'inventory:ingredient_list' %}">Inventory</a></p>
+    <h1>Ingredients used by {{ dish.name }}</h1>
 
-  {% for group in dish.option_groups.all %}
-    <h2>{{ group.name }}</h2>
-    {% for option in group.options.all %}
-      <h3>{{ option.name }} (per portion)
-        <a href="{% url 'inventory:option_use_add' option.pk %}">+ Add ingredient</a></h3>
-      <table border="1" cellpadding="6">
-        {% for use in option.ingredient_uses.all %}
-        <tr>
-          <td>{{ use.ingredient.name }}</td>
-          <td>{{ use.quantity }} {{ use.ingredient.unit }}</td>
-          <td>
-            <form method="post" action="{% url 'inventory:remove_use' 'option' use.pk %}" style="display:inline">
-              {% csrf_token %}<button type="submit">Remove</button>
-            </form>
-          </td>
-        </tr>
-        {% empty %}
-        <tr><td>None recorded.</td></tr>
-        {% endfor %}
-      </table>
+    <h2>The dish itself (per unit)</h2>
+    <p><a href="{% url 'inventory:dish_use_add' dish.pk %}">+ Add ingredient</a></p>
+    <table>
+      {% for use in dish.ingredient_uses.all %}
+      <tr>
+        <td>{{ use.ingredient.name }}</td>
+        <td>{{ use.quantity }} {{ use.ingredient.unit }}</td>
+        <td>
+          <form method="post" action="{% url 'inventory:remove_use' 'dish' use.pk %}">
+            {% csrf_token %}<button type="submit">Remove</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td>None recorded.</td></tr>
+      {% endfor %}
+    </table>
+
+    {% for group in dish.option_groups.all %}
+      <h2>{{ group.name }}</h2>
+      {% for option in group.options.all %}
+        <h3>{{ option.name }} (per portion)
+          <a href="{% url 'inventory:option_use_add' option.pk %}">+ Add ingredient</a></h3>
+        <table>
+          {% for use in option.ingredient_uses.all %}
+          <tr>
+            <td>{{ use.ingredient.name }}</td>
+            <td>{{ use.quantity }} {{ use.ingredient.unit }}</td>
+            <td>
+              <form method="post" action="{% url 'inventory:remove_use' 'option' use.pk %}">
+                {% csrf_token %}<button type="submit">Remove</button>
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td>None recorded.</td></tr>
+          {% endfor %}
+        </table>
+      {% endfor %}
     {% endfor %}
-  {% endfor %}
-</body>
-</html>
+{% endblock %}

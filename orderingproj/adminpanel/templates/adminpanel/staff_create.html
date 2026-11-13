@@ -1,13 +1,12 @@
-<!DOCTYPE html>
-<html>
-<head><title>Add staff account</title></head>
-<body>
-  <p><a href="{% url 'adminpanel:staff_list' %}">&larr; Staff accounts</a></p>
-  <h1>Add a staff account</h1>
-  <form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Create account</button>
-  </form>
-</body>
-</html>
+{% extends "adminpanel/base.html" %}
+{% block title %}Add staff account{% endblock %}
+
+{% block content %}
+  <p class="back"><a href="{% url 'adminpanel:staff_list' %}">&larr; Staff accounts</a></p>
+    <h1>Add a staff account</h1>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit">Create account</button>
+    </form>
+{% endblock %}
