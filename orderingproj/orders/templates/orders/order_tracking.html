@@ -39,6 +39,12 @@
         {% else %}
           <div class="text-center"><a href="{% url 'review_order' order.pk %}" class="btn btn-warning">Rate your order</a></div>
         {% endif %}
+        <div class="text-center mt-2">
+          <a href="{% url 'report_problem' order.pk %}" class="btn btn-outline-danger btn-sm">Report a problem</a>
+          {% if order.support_requests.exists %}
+            <a href="{% url 'support_requests' order.pk %}" class="btn btn-link btn-sm">Your support requests</a>
+          {% endif %}
+        </div>
       {% else %}
         <div class="alert alert-info">
           {% if order.status == 'preparing' %}The kitchen is making your order.{% else %}We've received your order.{% endif %}

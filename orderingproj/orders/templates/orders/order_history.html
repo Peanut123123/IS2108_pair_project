@@ -32,6 +32,11 @@
               {% else %}
                 <a href="{% url 'review_order' order.pk %}" class="btn btn-outline-warning">Leave a review</a>
               {% endif %}
+              {% if order.support_requests.exists %}
+                <a href="{% url 'support_requests' order.pk %}" class="btn btn-outline-secondary">Support</a>
+              {% else %}
+                <a href="{% url 'report_problem' order.pk %}" class="btn btn-outline-danger">Report a problem</a>
+              {% endif %}
             {% endif %}
             <form method="post" action="{% url 'reorder' order.pk %}" class="m-0">
               {% csrf_token %}

@@ -10,7 +10,7 @@ from accounts.models import Customer
 from . import ml, recommendations
 from menu.models import Dish, Option
 
-from .models import Order, Review
+from .models import Order, Review, SupportRequest
 
 
 class EditCartTests(TestCase):
@@ -958,3 +958,127 @@ class ReviewTests(TestCase):
         history = self.client.get(reverse('order_history'))
         self.assertNotContains(history, 'Leave a review')
         self.assertContains(history, '\u2605\u2605\u2605\u2606\u2606')
+
+
+class SupportRequestTests(TestCase):
+    """SF-15: report a problem with a collected order and see whether it's pending or resolved."""
+
+    fixtures = ["menu"]
+
+    def setUp(self):
+        self.client.post(reverse('guest_start'), {'phone': '91234567'})
+        self.client.post(reverse('customise', args=[1]), {'Wrap': 'Flour', 'Protein': 'Chicken'})
+        self.client.post(reverse('customise', args=[6]), {})                       # iced lemon tea
+        self.client.post(reverse('payment'))
+        self.order = Order.objects.get()
+        self.burrito = self.order.items.get(dish_name='Burrito')
+        self.report_url = reverse('report_problem', args=[self.order.pk])
+        self.list_url = reverse('support_requests', args=[self.order.pk])
+
+    def collect(self):
+        Order.objects.filter(pk=self.order.pk).update(status='collected')
+
+    def report(self, **data):
+        base = {'category': 'missing_item', 'item': str(self.burrito.pk), 'description': 'No burrito in the bag.'}
+        base.update(data)
+        return self.client.post(self.report_url, base)
+
+    def test_only_after_the_order_is_collected(self):
+        for status in ('received', 'preparing', 'ready', 'cancelled'):
+            Order.objects.filter(pk=self.order.pk).update(status=status)
+            self.assertRedirects(self.client.get(self.report_url), reverse('order_tracking', args=[self.order.pk]))
+        self.report()
+        self.assertEqual(SupportRequest.objects.count(), 0)
+
+    def test_tracking_page_shows_report_button_once_collected(self):
+        tracking = reverse('order_tracking', args=[self.order.pk])
+        self.assertNotContains(self.client.get(tracking), 'Report a problem')
+        self.collect()
+        self.assertContains(self.client.get(tracking), self.report_url)
+
+    def test_form_offers_categories_and_the_orders_items(self):
+        self.collect()
+        page = self.client.get(self.report_url)
+        for label in ('Missing item', 'Wrong item', 'Quality problem', 'Other'):
+            self.assertContains(page, label)
+        self.assertContains(page, 'The whole order')
+        self.assertContains(page, '1 \u00d7 Burrito')
+        self.assertContains(page, '1 \u00d7 Iced Lemon Tea')
+
+    def test_submit_a_problem_about_one_item(self):
+        self.collect()
+        response = self.report(category='wrong_item', description='  Got beef instead of chicken.  ')
+        self.assertRedirects(response, self.list_url, fetch_redirect_response=False)
+        support = SupportRequest.objects.get()
+        self.assertEqual((support.category, support.item, support.description, support.status),
+                         ('wrong_item', self.burrito, 'Got beef instead of chicken.', 'pending'))
+        page = self.client.get(self.list_url)
+        self.assertContains(page, 'Thanks for letting us know')
+        self.assertContains(page, 'Wrong item')
+        self.assertContains(page, 'Pending')
+        self.assertContains(page, '1 &times; Burrito')
+
+    def test_whole_order_option(self):
+        self.collect()
+        self.report(category='quality', item='whole', description='Everything was cold.')
+        self.assertIsNone(SupportRequest.objects.get().item)
+        self.assertContains(self.client.get(self.list_url), 'The whole order')
+
+    def test_other_needs_a_short_description(self):
+        self.collect()
+        response = self.report(category='other', other_detail='')
+        self.assertContains(response, 'Please give a short description of the problem.')
+        self.report(category='other', other_detail='Packaging leaked')
+        support = SupportRequest.objects.get()
+        self.assertEqual(support.category_label, 'Other: Packaging leaked')
+
+    def test_short_description_is_ignored_for_other_categories(self):
+        self.collect()
+        self.report(category='quality', other_detail='should not be kept')
+        self.assertEqual(SupportRequest.objects.get().other_detail, '')
+
+    def test_category_item_and_description_are_required(self):
+        self.collect()
+        response = self.client.post(self.report_url, {})
+        for message in ('Please choose what kind of problem it is.', 'Please choose an item',
+                        'Please describe what went wrong.'):
+            self.assertContains(response, message)
+        self.assertEqual(SupportRequest.objects.count(), 0)
+
+    def test_item_must_belong_to_this_order(self):
+        self.collect()
+        self.client.post(reverse('customise', args=[2]), {'Bread': 'Pita', 'Meat': 'Chicken'})
+        self.client.post(reverse('payment'))
+        other_item = Order.objects.latest('pk').items.get()
+        self.report(item=str(other_item.pk))
+        self.assertEqual(SupportRequest.objects.count(), 0)
+
+    def test_resolved_request_shows_status_and_staff_reply(self):
+        self.collect()
+        self.report()
+        support = SupportRequest.objects.get()
+        support.status = 'resolved'
+        support.staff_reply = 'Sorry! We have refunded the burrito.'
+        support.resolution = 'refund'
+        support.save(update_fields=['status', 'staff_reply', 'resolution'])   # how a staff view might save it
+        support.refresh_from_db()
+        self.assertIsNotNone(support.resolved_at)
+        page = self.client.get(self.list_url)
+        self.assertContains(page, 'Resolved')
+        self.assertContains(page, 'Sorry! We have refunded the burrito.')
+        self.assertContains(page, 'Refund')
+
+    def test_several_requests_per_order(self):
+        self.collect()
+        self.report()
+        self.report(category='quality', item='whole', description='Cold.')
+        self.assertEqual(self.order.support_requests.count(), 2)
+
+    def test_other_people_cannot_report_or_see_requests(self):
+        self.collect()
+        self.report()
+        other = self.client_class()
+        self.assertRedirects(other.get(self.list_url), reverse('menu'))
+        self.assertRedirects(other.post(self.report_url, {'category': 'quality', 'item': 'whole',
+                                                         'description': 'x'}), reverse('menu'))
+        self.assertEqual(SupportRequest.objects.count(), 1)
