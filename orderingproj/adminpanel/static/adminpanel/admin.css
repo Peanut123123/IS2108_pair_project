@@ -79,6 +79,11 @@ th {
 td { padding: 12px 14px; vertical-align: middle; border-bottom: 1px solid var(--rule-soft); }
 tr:last-child > td { border-bottom: 0; }
 td form { display: inline; }
+
+/* Recipe lists: one small table per option, so fix the columns to keep them lined up. */
+table.recipe { display: table; table-layout: fixed; }
+table.recipe td:nth-child(1) { width: 55%; }
+table.recipe td:nth-child(2) { width: 25%; }
 td a + a, td a + form, td form + a, td form + form { margin-left: 14px; }
 tr.is-low td { background: var(--red-tint); }
 
