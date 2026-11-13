@@ -721,3 +721,82 @@ class StaffRolesTests(TestCase):
         self.client.force_login(self.manager)
         r = self.client.get(reverse("adminpanel:staff_set_role", args=[self.kitchen.pk]))
         self.assertEqual(r.status_code, 405)
+
+
+
+class ResetDataTests(TestCase):
+    """Managers can wipe orders and put stock back to its starting levels."""
+
+    fixtures = ["demo_data"]
+
+    def setUp(self):
+        from django.contrib.auth.models import Group
+        from inventory.models import Ingredient
+        from orders.models import Review
+        User = get_user_model()
+        self.manager = User.objects.create_user("boss", password="Boss#2026", is_staff=True)
+        self.kitchen = User.objects.create_user("cook", password="Cook#2026", is_staff=True)
+        self.kitchen.groups.add(Group.objects.get_or_create(name="Kitchen")[0])
+        order = Order.objects.create(total="8.50", estimated_wait_minutes=10, status="collected")
+        Review.objects.create(order=order, rating=5, comment="Great")
+        self.ingredient = Ingredient.objects.get(name="Chicken (cooked)")
+        self.start = self.ingredient.stock_quantity
+        Ingredient.objects.filter(pk=self.ingredient.pk).update(stock_quantity=10)
+
+    def reset(self, user, confirm="RESET"):
+        self.client.login(username=user, password=dict(boss="Boss#2026", cook="Cook#2026")[user])
+        return self.client.post(reverse("adminpanel:reset_data"), {"confirm": confirm}, follow=True)
+
+    def test_manager_reset_clears_orders_reviews_and_restores_stock(self):
+        from inventory.models import Ingredient, StockMovement
+        from orders.models import Review
+        response = self.reset("boss")
+        self.assertContains(response, "Reset done: 1 order(s) deleted")
+        self.assertEqual((Order.objects.count(), Review.objects.count()), (0, 0))
+        self.ingredient.refresh_from_db()
+        self.assertEqual(self.ingredient.stock_quantity, self.start)
+        for ingredient in Ingredient.objects.all():
+            self.assertEqual(ingredient.stock_quantity, sum(m.change for m in ingredient.movements.all()))
+        self.assertEqual(StockMovement.objects.filter(ingredient=self.ingredient).count(), 1)
+
+    def test_ingredient_missing_from_the_start_data_goes_to_zero(self):
+        from inventory.models import Ingredient
+        Ingredient.objects.create(name="Pickles", unit="g", stock_quantity=50)
+        self.reset("boss")
+        pickles = Ingredient.objects.get(name="Pickles")
+        self.assertEqual((pickles.stock_quantity, pickles.movements.count()), (0, 0))
+
+    def test_wrong_or_missing_confirmation_changes_nothing(self):
+        response = self.reset("boss", confirm="reset now")
+        self.assertContains(response, "Nothing was changed")
+        self.assertEqual(Order.objects.count(), 1)
+        self.ingredient.refresh_from_db()
+        self.assertEqual(self.ingredient.stock_quantity, 10)
+
+    def test_kitchen_staff_cannot_reset(self):
+        self.client.login(username="cook", password="Cook#2026")
+        self.assertEqual(self.client.post(reverse("adminpanel:reset_data"), {"confirm": "RESET"}).status_code, 403)
+        self.assertEqual(Order.objects.count(), 1)
+
+    def test_customers_and_anonymous_visitors_cannot_reset(self):
+        self.assertEqual(self.client.post(reverse("adminpanel:reset_data"), {"confirm": "RESET"}).status_code, 302)
+        self.assertEqual(Order.objects.count(), 1)
+
+    def test_reset_needs_a_post(self):
+        self.client.login(username="boss", password="Boss#2026")
+        self.assertEqual(self.client.get(reverse("adminpanel:reset_data")).status_code, 405)
+
+    def test_missing_start_file_stops_before_deleting_anything(self):
+        from pathlib import Path
+        from unittest import mock
+        with mock.patch("adminpanel.services.DEMO_DATA_PATH", Path("does_not_exist.json")):
+            response = self.reset("boss")
+        self.assertContains(response, "could not be read")
+        self.assertEqual(Order.objects.count(), 1)
+
+    def test_only_managers_see_the_button(self):
+        self.client.login(username="boss", password="Boss#2026")
+        self.assertContains(self.client.get(reverse("adminpanel:dashboard")), "Reset orders and stock")
+        self.client.logout()
+        self.client.login(username="cook", password="Cook#2026")
+        self.assertNotContains(self.client.get(reverse("adminpanel:dashboard")), "Reset orders and stock")

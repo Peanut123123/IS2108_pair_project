@@ -1,5 +1,10 @@
+import json
 from datetime import datetime, timedelta
+from decimal import Decimal
+from pathlib import Path
 
+from django.conf import settings
+from django.db import transaction
 from django.utils import timezone
 
 from .models import DEFAULT_CLOSE, DEFAULT_OPEN, OpeningHours
@@ -39,3 +44,47 @@ def next_opening(moment):
         if start > local:
             return start
     return None
+
+
+# The starting stock comes from the demo data export.
+DEMO_DATA_PATH = Path(settings.BASE_DIR) / 'menu' / 'fixtures' / 'demo_data.json'
+
+
+class ResetError(Exception):
+    """The reset could not start; nothing was changed."""
+
+
+def reset_orders_and_stock():
+    """Delete every order and put stock back to its starting state.
+
+    Deleting orders also deletes their items, reviews and support requests. The stock log is
+    rebuilt from the first restock entries in the demo data, and each ingredient's stock is the
+    total of those entries, so stock and log always agree. An ingredient that is not in the demo
+    data goes back to 0. The menu, recipes, opening hours and accounts are not touched.
+    Returns {'orders': how many orders were deleted, 'ingredients': how many ingredients were reset}.
+    """
+    from inventory.models import Ingredient, StockMovement
+    from orders.models import Order
+
+    try:
+        rows = json.loads(Path(DEMO_DATA_PATH).read_text(encoding='utf-8'))
+        starts = [r['fields'] for r in rows
+                  if r['model'] == 'inventory.stockmovement' and r['fields']['reason'] in ('restock', 'adjust')]
+    except (OSError, ValueError, KeyError, TypeError):
+        raise ResetError('The starting stock file (menu/fixtures/demo_data.json) could not be read. Nothing was changed.')
+
+    with transaction.atomic():
+        orders = Order.objects.count()
+        Order.objects.all().delete()
+        StockMovement.objects.all().delete()
+        Ingredient.objects.update(stock_quantity=0)
+        known = set(Ingredient.objects.values_list('pk', flat=True))
+        for fields in starts:
+            if fields['ingredient'] not in known:
+                continue
+            change = Decimal(str(fields['change']))
+            StockMovement.objects.create(ingredient_id=fields['ingredient'], change=change, reason=fields['reason'])
+            ingredient = Ingredient.objects.get(pk=fields['ingredient'])
+            ingredient.stock_quantity += change
+            ingredient.save(update_fields=['stock_quantity'])
+    return {'orders': orders, 'ingredients': len(known)}
