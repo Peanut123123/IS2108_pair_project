@@ -1,3 +1,5 @@
+from datetime import datetime, timedelta
+
 from django.utils import timezone
 
 from .models import DEFAULT_CLOSE, DEFAULT_OPEN, OpeningHours
@@ -18,3 +20,22 @@ def is_pickup_slot_available(slot_datetime):
     if hours.is_closed:
         return False
     return hours.open_time <= local.time() <= hours.close_time
+
+
+def next_opening(moment):
+    """The next time the shop opens after this moment (an aware datetime), or None if
+    it never opens in the coming week. A weekday with no saved hours uses the defaults."""
+    local = timezone.localtime(moment)
+    for offset in range(8):
+        day = local.date() + timedelta(days=offset)
+        hours = OpeningHours.objects.filter(weekday=day.weekday()).first()
+        if hours is None:
+            opens, closed = DEFAULT_OPEN, False
+        else:
+            opens, closed = hours.open_time, hours.is_closed
+        if closed:
+            continue
+        start = timezone.make_aware(datetime.combine(day, opens))
+        if start > local:
+            return start
+    return None

@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.db.models import Prefetch
+from django.template.defaultfilters import date as date_filter
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -13,6 +14,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.http import Http404
 from django.views.decorators.http import require_POST
 
+from adminpanel.services import is_pickup_slot_available, next_opening
 from inventory.services import deduct_stock, restore_stock
 from menu.ml import suggest_addons
 from menu.models import Dish
@@ -33,7 +35,6 @@ MINUTES_PER_ORDER_AHEAD = 2
 PICKUP_BUFFER_MINUTES = 5      # kitchen starts an order this long before (pickup time - time to make it)
 PICKUP_SLOT_MINUTES = 15       # later pickup times are offered in 15-minute steps
 PICKUP_SLOTS_OFFERED = 8       # up to 2 hours ahead
-LAST_PICKUP_HOUR = 22          # no pickup times at or after 10pm (until opening hours exist, AD-13)
 
 def find_dish(dish_id):
     """The menu dish with its option groups and options, or None if it doesn't exist."""
@@ -439,7 +440,7 @@ def make_minutes(items):
 
 def pickup_slots(earliest):
     """Later pickup times the customer can choose: 15-minute steps after the
-    earliest possible ready time, up to 2 hours ahead, before closing."""
+    earliest possible ready time, up to 2 hours ahead, inside opening hours (AD-13)."""
     local = timezone.localtime(earliest)
     minutes_past_hour = local.minute + local.second / 60
     first = (local.replace(minute=0, second=0, microsecond=0)
@@ -447,10 +448,21 @@ def pickup_slots(earliest):
     slots = []
     for i in range(PICKUP_SLOTS_OFFERED):
         slot = first + timedelta(minutes=i * PICKUP_SLOT_MINUTES)
-        if slot.hour >= LAST_PICKUP_HOUR or slot.date() != local.date():
+        if slot.date() != local.date():
             break
-        slots.append(slot)
+        if is_pickup_slot_available(slot):
+            slots.append(slot)
     return slots
+
+
+def closed_message(now):
+    """'We're closed right now. We open tomorrow at 11:00 a.m.' for the checkout page."""
+    opens = next_opening(now)
+    if opens is None:
+        return "We're closed right now."
+    days_away = (opens.date() - timezone.localtime(now).date()).days
+    when = {0: '', 1: ' tomorrow'}.get(days_away, f' on {date_filter(opens, "l")}')
+    return f"We're closed right now. We open{when} at {date_filter(opens, 'g:i a')}."
 
 
 def slot_value(slot):
@@ -507,6 +519,10 @@ def checkout(request):
     now = timezone.now()
     wait = estimate_wait_minutes(items)
     earliest = now + timedelta(minutes=wait)
+    if not is_pickup_slot_available(earliest):
+        return render(request, 'orders/checkout.html', {
+            'items': items, 'total': total, 'closed': True, 'closed_message': closed_message(now),
+        })
     slots = pickup_slots(earliest)
     error = None
 
@@ -556,6 +572,8 @@ def payment(request):
     now = timezone.now()
     wait = estimate_wait_minutes(items)
     pickup_time, pickup_asap = chosen_pickup(request, now + timedelta(minutes=wait))
+    if not is_pickup_slot_available(pickup_time):
+        return redirect('checkout')       # the shop is closed at that time (AD-13)
 
     if request.method == 'POST':
         # No real payment is taken: pressing Pay always succeeds.

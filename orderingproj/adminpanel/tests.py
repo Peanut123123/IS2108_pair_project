@@ -239,6 +239,17 @@ class OpeningHoursTests(TestCase):
         from adminpanel.services import is_pickup_slot_available
         self.assertTrue(is_pickup_slot_available(datetime(2026, 11, 16, 12, 0)))
 
+    def test_next_opening_is_later_today_tomorrow_or_after_a_closed_day(self):
+        from adminpanel.models import OpeningHours
+        from adminpanel.services import next_opening
+        self.assertEqual(next_opening(self.at(9, 30)), self.at(11, 0))              # before opening
+        self.assertEqual(next_opening(self.at(12, 0)), self.at(11, 0, day=17))      # while open: tomorrow
+        self.assertEqual(next_opening(self.at(22, 0)), self.at(11, 0, day=17))
+        OpeningHours.objects.filter(weekday=1).update(is_closed=True)               # Tuesday closed
+        self.assertEqual(next_opening(self.at(22, 0)), self.at(11, 0, day=18))
+        OpeningHours.objects.update(is_closed=True)
+        self.assertIsNone(next_opening(self.at(12, 0)))
+
     def test_hours_page_requires_staff(self):
         User = get_user_model()
         User.objects.create_user("cust2", password="Cust#2026")
