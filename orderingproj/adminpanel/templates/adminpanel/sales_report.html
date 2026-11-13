@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head><title>Sales report</title></head>
+<body>
+  <p><a href="{% url 'adminpanel:dashboard' %}">&larr; Dashboard</a></p>
+  <h1>Sales report</h1>
+
+  <form method="get">
+    {{ form.start.label_tag }} {{ form.start }}
+    {{ form.end.label_tag }} {{ form.end }}
+    <button type="submit">Show</button>
+    {{ form.non_field_errors }}{{ form.start.errors }}{{ form.end.errors }}
+  </form>
+
+  {% if report %}
+    <p>Cancelled and refunded orders are not counted.</p>
+    {% if report.count %}
+      <p>Orders: <strong>{{ report.count }}</strong></p>
+      <p>Revenue: <strong>${{ report.revenue|floatformat:2 }}</strong></p>
+      <p>Average order value: <strong>${{ report.average|floatformat:2 }}</strong></p>
+
+      <h2>Sales by day</h2>
+      <table border="1" cellpadding="6">
+        <tr><th>Date</th><th>Orders</th><th>Revenue</th></tr>
+        {% for d in report.days %}
+          <tr><td>{{ d.date|date:"D d M Y" }}</td><td>{{ d.orders }}</td><td>${{ d.revenue|floatformat:2 }}</td></tr>
+        {% endfor %}
+      </table>
+
+      <h2>Top dishes</h2>
+      <table border="1" cellpadding="6">
+        <tr><th>Dish</th><th>Quantity sold</th><th>Item revenue</th></tr>
+        {% for t in report.top_dishes %}
+          <tr><td>{{ t.dish_name }}</td><td>{{ t.sold }}</td><td>${{ t.item_revenue|floatformat:2 }}</td></tr>
+        {% endfor %}
+      </table>
+      <p>Item revenue is dish price times quantity. It does not include extra charges for options, so it can be lower than total revenue.</p>
+    {% else %}
+      <p>No orders in this date range.</p>
+    {% endif %}
+  {% endif %}
+</body>
+</html>

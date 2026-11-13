@@ -1,4 +1,5 @@
 from datetime import timedelta
+from decimal import Decimal
 from django.utils import timezone
 
 from django.test import TestCase
@@ -508,3 +509,85 @@ class PredictionAccuracyTests(TestCase):
         self.client.force_login(self.staff)
         r = self.client.get(reverse("adminpanel:prediction_accuracy"))
         self.assertEqual(r.context["summary"]["count"], 1)
+
+class SalesReportTests(TestCase):
+    """AD-09: sales report."""
+
+    def setUp(self):
+        User = get_user_model()
+        self.staff = User.objects.create_user("staff_s", password="Staff#2026", is_staff=True)
+        self.customer = User.objects.create_user("cust_s", password="Cust#2026")
+
+    def make(self, when, total, status="collected", payment="paid", items=()):
+        from datetime import datetime
+        from orders.models import OrderItem
+        order = Order.objects.create(total=total, estimated_wait_minutes=10,
+                                     status=status, payment_status=payment)
+        Order.objects.filter(pk=order.pk).update(placed_at=timezone.make_aware(datetime(*when)))
+        for name, price, qty in items:
+            OrderItem.objects.create(order=order, dish_id=1, dish_name=name,
+                                     price_at_order=price, quantity=qty)
+        return order
+
+    def get(self, start, end):
+        self.client.force_login(self.staff)
+        return self.client.get(reverse("adminpanel:sales_report"), {"start": start, "end": end})
+
+    def test_requires_staff(self):
+        self.client.force_login(self.customer)
+        r = self.client.get(reverse("adminpanel:sales_report"))
+        self.assertEqual(r.status_code, 302)
+
+    def test_default_range_loads(self):
+        self.client.force_login(self.staff)
+        r = self.client.get(reverse("adminpanel:sales_report"))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "No orders in this date range")
+
+    def test_totals_and_average(self):
+        self.make((2026, 11, 10, 12, 0), "10.00")
+        self.make((2026, 11, 10, 18, 0), "20.00")
+        report = self.get("2026-11-10", "2026-11-11").context["report"]
+        self.assertEqual(report["count"], 2)
+        self.assertEqual(report["revenue"], Decimal("30.00"))
+        self.assertEqual(report["average"], Decimal("15.00"))
+
+    def test_cancelled_and_refunded_orders_are_excluded(self):
+        self.make((2026, 11, 10, 12, 0), "10.00")
+        self.make((2026, 11, 10, 13, 0), "50.00", status="cancelled", payment="refunded")
+        self.make((2026, 11, 10, 14, 0), "40.00", status="collected", payment="refunded")
+        report = self.get("2026-11-10", "2026-11-10").context["report"]
+        self.assertEqual(report["count"], 1)
+        self.assertEqual(report["revenue"], Decimal("10.00"))
+
+    def test_date_boundaries_use_local_days(self):
+        self.make((2026, 11, 11, 23, 30), "10.00")   # last evening of the range: included
+        self.make((2026, 11, 12, 0, 30), "20.00")    # just after midnight: excluded
+        self.make((2026, 11, 9, 23, 30), "30.00")    # before the range: excluded
+        report = self.get("2026-11-10", "2026-11-11").context["report"]
+        self.assertEqual(report["count"], 1)
+        self.assertEqual(report["revenue"], Decimal("10.00"))
+
+    def test_days_include_zero_days(self):
+        from datetime import date
+        self.make((2026, 11, 10, 12, 0), "10.00")
+        report = self.get("2026-11-10", "2026-11-12").context["report"]
+        self.assertEqual([d["date"] for d in report["days"]],
+                         [date(2026, 11, 10), date(2026, 11, 11), date(2026, 11, 12)])
+        self.assertEqual([d["orders"] for d in report["days"]], [1, 0, 0])
+
+    def test_top_dishes_are_totalled_and_sorted(self):
+        self.make((2026, 11, 10, 12, 0), "13.00", items=[("Kebab", "5.00", 2), ("Fries", "3.00", 1)])
+        self.make((2026, 11, 10, 13, 0), "5.00", items=[("Kebab", "5.00", 1)])
+        top = list(self.get("2026-11-10", "2026-11-10").context["report"]["top_dishes"])
+        self.assertEqual(top[0]["dish_name"], "Kebab")
+        self.assertEqual(top[0]["sold"], 3)
+        self.assertEqual(top[0]["item_revenue"], Decimal("15.00"))
+        self.assertEqual(top[1]["dish_name"], "Fries")
+
+    def test_bad_ranges_show_an_error(self):
+        r = self.get("2026-11-12", "2026-11-10")
+        self.assertIsNone(r.context["report"])
+        self.assertContains(r, "on or before")
+        r = self.get("2024-01-01", "2026-01-01")
+        self.assertIsNone(r.context["report"])
