@@ -122,12 +122,14 @@ def build_groups(dish, selected, available_only=True):
             'name': group.name,
             'min': group.min_choices,
             'max': group.max_choices,
+            'cap': group.max_portions,
             'options': [{
                 'id': option.pk,
                 'name': option.name,
                 'qty': portions.get(option.name, 0),
                 'extra_price': option.extra_price,
                 'extra_portion_price': option.extra_portion_price,
+                'allow_extra': option.allow_extra_portions,
             } for option in group.options.all() if option.is_available or not available_only],
         })
     return groups
@@ -156,10 +158,19 @@ def read_choices(request, dish):
             if not option.is_available:
                 errors.append(f"{option.name} is sold out.")
                 continue
+            if qty > 1 and not option.allow_extra_portions:
+                errors.append(f"{option.name} can only be ordered once.")
+                qty = 1
             if qty > MAX_PORTIONS_PER_OPTION:
                 errors.append(f"You can have at most {MAX_PORTIONS_PER_OPTION} portions of {option.name}.")
                 qty = MAX_PORTIONS_PER_OPTION
             portions[option.name] = qty
+        # Options without extra portions cannot go past the group's limit.
+        allowed = sum(q for o in group.options.all() if o.allow_extra_portions for q in [portions.get(o.name, 0)])
+        if group.max_portions and sum(portions.values()) > group.max_portions:
+            errors.append(f"Please choose at most {group.max_portions} portions for {group.name}.")
+        elif sum(portions.values()) - group.max_choices > allowed:
+            errors.append(f"Please choose at most {group.max_choices} for {group.name}.")
         if sum(portions.values()) < group.min_choices:
             errors.append(f"Please choose at least {group.min_choices} for {group.name}.")
         if portions:

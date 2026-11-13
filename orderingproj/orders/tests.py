@@ -9,7 +9,7 @@ from django.urls import reverse
 from accounts.models import Customer
 from inventory.models import DishIngredient, Ingredient, OptionIngredient, StockMovement
 from . import ml, recommendations
-from menu.models import Dish, Option
+from menu.models import Dish, Option, OptionGroup
 
 from .models import Order, Review, SupportRequest
 
@@ -625,6 +625,70 @@ class MenuFromDatabaseTests(TestCase):
         response = self.client.post(reverse('customise', args=[1]), {f'opt-{wrap.pk}': 1, f'opt-{chicken.pk}': 5})
         self.assertContains(response, 'You can have at most 3 portions of Chicken.')
 
+    def test_option_without_extra_portions_is_limited_to_one(self):
+        wrap, chicken = self.option(1, 'Wrap', 'Flour'), self.option(1, 'Protein', 'Chicken')
+        response = self.client.post(reverse('customise', args=[1]), {f'opt-{wrap.pk}': 2, f'opt-{chicken.pk}': 1})
+        self.assertContains(response, 'Flour can only be ordered once.')
+        self.assertEqual(self.client.session.get('cart', []), [])
+
+    def test_group_limit_cannot_be_passed_with_options_that_have_no_extras(self):
+        flour, whole = self.option(1, 'Wrap', 'Flour'), self.option(1, 'Wrap', 'Wholewheat')
+        chicken = self.option(1, 'Protein', 'Chicken')
+        response = self.client.post(reverse('customise', args=[1]),
+                                    {f'opt-{flour.pk}': 1, f'opt-{whole.pk}': 1, f'opt-{chicken.pk}': 1})
+        self.assertContains(response, 'Please choose at most 1 for Wrap.')
+
+    def test_full_group_locks_the_other_tick_boxes_in_the_page_script(self):
+        page = self.client.get(reverse('customise', args=[1]))
+        self.assertContains(page, 'option-locked')
+
+    def test_group_cap_stops_too_many_portions(self):
+        OptionGroup.objects.filter(dish_id=1, name='Fillings').update(max_portions=4)
+        beans, cheese, salsa = (self.option(1, 'Fillings', n) for n in ('Beans', 'Cheese', 'Salsa'))
+        wrap, chicken = self.option(1, 'Wrap', 'Flour'), self.option(1, 'Protein', 'Chicken')
+        response = self.client.post(reverse('customise', args=[1]), {
+            f'opt-{wrap.pk}': 1, f'opt-{chicken.pk}': 1,
+            f'opt-{beans.pk}': 3, f'opt-{cheese.pk}': 1, f'opt-{salsa.pk}': 1})
+        self.assertContains(response, 'Please choose at most 4 portions for Fillings.')
+        self.assertEqual(self.client.session.get('cart', []), [])
+
+    def test_group_cap_allows_up_to_the_cap(self):
+        OptionGroup.objects.filter(dish_id=1, name='Protein').update(max_portions=2)
+        wrap, chicken = self.option(1, 'Wrap', 'Flour'), self.option(1, 'Protein', 'Chicken')
+        self.client.post(reverse('customise', args=[1]), {f'opt-{wrap.pk}': 1, f'opt-{chicken.pk}': 2})
+        self.assertEqual(self.client.session['cart'][0]['price'], '10.50')
+
+    def test_staff_can_set_a_group_cap(self):
+        from menu.forms import OptionGroupForm
+        dish = Dish.objects.get(pk=1)
+        ok = OptionGroupForm({'name': 'Toppings', 'min_choices': 0, 'max_choices': 1, 'max_portions': 2}, dish=dish)
+        self.assertTrue(ok.is_valid(), ok.errors)
+        low = OptionGroupForm({'name': 'Toppings', 'min_choices': 0, 'max_choices': 3, 'max_portions': 2}, dish=dish)
+        self.assertFalse(low.is_valid())
+        none = OptionGroupForm({'name': 'Toppings', 'min_choices': 0, 'max_choices': 1}, dish=dish)
+        self.assertTrue(none.is_valid(), none.errors)
+        self.assertIsNone(none.cleaned_data['max_portions'])
+
+    def test_staff_switching_extra_portions_on_allows_several(self):
+        wrap, chicken = self.option(1, 'Wrap', 'Flour'), self.option(1, 'Protein', 'Chicken')
+        wrap.allow_extra_portions = True
+        wrap.save()
+        self.client.post(reverse('customise', args=[1]), {f'opt-{wrap.pk}': 2, f'opt-{chicken.pk}': 1})
+        self.assertEqual(self.client.session['cart'][0]['choices'][0]['options'], [{'name': 'Flour', 'qty': 2}])
+
+    def test_staff_switching_extra_portions_off_limits_the_option(self):
+        wrap, chicken = self.option(1, 'Wrap', 'Flour'), self.option(1, 'Protein', 'Chicken')
+        chicken.allow_extra_portions = False
+        chicken.save()
+        response = self.client.post(reverse('customise', args=[1]), {f'opt-{wrap.pk}': 1, f'opt-{chicken.pk}': 2})
+        self.assertContains(response, 'Chicken can only be ordered once.')
+
+    def test_customise_page_shows_a_tick_box_or_a_number_box(self):
+        wrap, chicken = self.option(1, 'Wrap', 'Flour'), self.option(1, 'Protein', 'Chicken')
+        page = self.client.get(reverse('customise', args=[1]))
+        self.assertContains(page, f'type="checkbox" class="form-check-input portion-input m-0"\n                           id="opt-{wrap.pk}"')
+        self.assertContains(page, f'type="number" class="form-control form-control-sm portion-input" style="width: 5rem;"\n                           id="opt-{chicken.pk}"')
+
     def test_required_group_must_be_chosen(self):
         response = self.client.post(reverse('customise', args=[2]), {'Bread': 'Pita'})
         self.assertContains(response, 'Please choose at least 1 for Meat.')
@@ -677,6 +741,17 @@ class MenuFromDatabaseTests(TestCase):
                             'choices': [{'group': 'Wrap', 'picked': ['Flour']}]}]
         session.save()
         self.assertEqual(self.client.get(reverse('cart')).context['items'], [])
+
+    def test_staff_can_allow_extra_portions(self):
+        from menu.forms import OptionForm
+        group = Option.objects.get(group__dish_id=1, name='Beans').group
+        form = OptionForm({'name': 'Corn', 'extra_price': '0', 'allow_extra_portions': 'on',
+                           'extra_portion_price': '0.40', 'is_available': 'on'}, group=group)
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertTrue(form.cleaned_data['allow_extra_portions'])
+        off = OptionForm({'name': 'Peas', 'extra_price': '0', 'is_available': 'on'}, group=group)
+        self.assertTrue(off.is_valid(), off.errors)
+        self.assertFalse(off.cleaned_data['allow_extra_portions'])
 
     def test_staff_can_set_extra_portion_price(self):
         from menu.forms import OptionForm
