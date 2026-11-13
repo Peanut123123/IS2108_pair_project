@@ -14,4 +14,8 @@ urlpatterns = [
     path("customers/<int:pk>/", views.customer_detail, name="customer_detail"),
     path("customers/<int:pk>/toggle-active/", views.customer_toggle_active, name="customer_toggle_active"),
     path('hours/', views.opening_hours, name='opening_hours'),
+    path('reviews/', views.review_list, name='review_list'),
+    path('reviews/<int:pk>/toggle/', views.review_toggle_visible, name='review_toggle_visible'),
+    path('support/', views.support_list, name='support_list'),
+    path('support/<int:pk>/', views.support_detail, name='support_detail'),
 ]

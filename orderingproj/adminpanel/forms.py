@@ -2,6 +2,8 @@ from django import forms
 from django.contrib.auth.forms import AuthenticationForm
 from django.forms import modelformset_factory
 
+from orders.models import SupportRequest
+
 from .models import OpeningHours
 
 
@@ -12,7 +14,6 @@ class StaffLoginForm(AuthenticationForm):
             raise forms.ValidationError(
                 "This account does not have staff access.", code="not_staff"
             )
-
 
 class OpeningHoursForm(forms.ModelForm):
     class Meta:
@@ -25,3 +26,14 @@ class OpeningHoursForm(forms.ModelForm):
 
 
 OpeningHoursFormSet = modelformset_factory(OpeningHours, form=OpeningHoursForm, extra=0)
+
+class SupportReplyForm(forms.ModelForm):
+    class Meta:
+        model = SupportRequest
+        fields = ['staff_reply', 'resolution']
+        widgets = {'staff_reply': forms.Textarea(attrs={'rows': 4, 'cols': 50})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['staff_reply'].required = True
+        self.fields['resolution'].required = True

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<head><title>Support requests</title></head>
+<body>
+  <p><a href="{% url 'adminpanel:dashboard' %}">&larr; Dashboard</a></p>
+  <h1>Support requests</h1>
+  {% for message in messages %}<p><strong>{{ message }}</strong></p>{% endfor %}
+  <p>
+    Show:
+    <a href="?status=pending">Pending</a> |
+    <a href="?status=resolved">Resolved</a> |
+    <a href="?status=all">All</a>
+    (now: {{ status }})
+  </p>
+  <table border="1" cellpadding="6">
+    <tr><th>Order</th><th>Category</th><th>About</th><th>Status</th><th>Created</th><th></th></tr>
+    {% for sr in support_requests %}
+      <tr>
+        <td>#{{ sr.order.order_number }}</td>
+        <td>{{ sr.category_label }}</td>
+        <td>{% if sr.item %}{{ sr.item.dish_name }}{% else %}Whole order{% endif %}</td>
+        <td>{{ sr.get_status_display }}</td>
+        <td>{{ sr.created_at|date:"d M Y H:i" }}</td>
+        <td><a href="{% url 'adminpanel:support_detail' sr.pk %}">{% if sr.status == 'pending' %}Reply{% else %}View{% endif %}</a></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6">Nothing here.</td></tr>
+    {% endfor %}
+  </table>
+</body>
+</html>

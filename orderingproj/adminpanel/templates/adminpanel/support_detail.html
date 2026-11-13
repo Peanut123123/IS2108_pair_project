@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+<head><title>Support request</title></head>
+<body>
+  <p><a href="{% url 'adminpanel:support_list' %}">&larr; Support requests</a></p>
+  <h1>Support request: order #{{ sr.order.order_number }}</h1>
+  <p><strong>Category:</strong> {{ sr.category_label }}</p>
+  <p><strong>About:</strong> {% if sr.item %}{{ sr.item.dish_name }}{% else %}Whole order{% endif %}</p>
+  <p><strong>Customer says:</strong> {{ sr.description }}</p>
+  <p><strong>Status:</strong> {{ sr.get_status_display }}</p>
+
+  {% if form %}
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit">Send reply and resolve</button>
+    </form>
+  {% else %}
+    <p><strong>Resolution:</strong> {{ sr.get_resolution_display }}</p>
+    <p><strong>Reply:</strong> {{ sr.staff_reply }}</p>
+    <p>Resolved {{ sr.resolved_at|date:"d M Y H:i" }}. Resolved requests can't be edited.</p>
+  {% endif %}
+</body>
+</html>
