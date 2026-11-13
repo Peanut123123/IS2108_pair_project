@@ -372,3 +372,88 @@ class ReviewSupportAdminTests(TestCase):
         self.sr.refresh_from_db()
         self.assertEqual(self.sr.staff_reply, "First reply")
         self.assertEqual(self.sr.resolution, "replacement")
+
+class OrderAdminTests(TestCase):
+    """AD-07: view, cancel and refund orders."""
+
+    def setUp(self):
+        User = get_user_model()
+        self.staff = User.objects.create_user("staff_o", password="Staff#2026", is_staff=True)
+        self.customer = User.objects.create_user("cust_o", password="Cust#2026")
+
+    def make_order(self, status="received", payment="paid"):
+        return Order.objects.create(total="9.00", estimated_wait_minutes=10,
+                                    status=status, payment_status=payment)
+
+    def test_pages_require_staff(self):
+        order = self.make_order()
+        self.client.force_login(self.customer)
+        for name in ("order_list", "order_detail", "order_cancel", "order_refund"):
+            args = [] if name == "order_list" else [order.pk]
+            r = self.client.get(reverse(f"adminpanel:{name}", args=args))
+            self.assertEqual(r.status_code, 302, name)
+
+    def test_list_and_detail_show_order(self):
+        order = self.make_order()
+        self.client.force_login(self.staff)
+        self.assertContains(self.client.get(reverse("adminpanel:order_list")), f"#{order.order_number}")
+        self.assertContains(self.client.get(reverse("adminpanel:order_detail", args=[order.pk])),
+                            "Cancel order and refund")
+
+    def test_list_filters_by_status(self):
+        self.make_order(status="received")
+        done = self.make_order(status="collected")
+        self.client.force_login(self.staff)
+        r = self.client.get(reverse("adminpanel:order_list") + "?status=collected")
+        self.assertContains(r, f"#{done.order_number}")
+        self.assertEqual(len(r.context["orders"]), 1)
+
+    def test_cancel_received_order_restores_stock(self):
+        from unittest.mock import patch
+        order = self.make_order(status="received")
+        self.client.force_login(self.staff)
+        with patch("adminpanel.views.restore_stock") as restore:
+            self.client.post(reverse("adminpanel:order_cancel", args=[order.pk]))
+        order.refresh_from_db()
+        self.assertEqual(order.status, "cancelled")
+        self.assertEqual(order.payment_status, "refunded")
+        restore.assert_called_once()
+
+    def test_cancel_preparing_order_does_not_restore_stock(self):
+        from unittest.mock import patch
+        order = self.make_order(status="preparing")
+        self.client.force_login(self.staff)
+        with patch("adminpanel.views.restore_stock") as restore:
+            self.client.post(reverse("adminpanel:order_cancel", args=[order.pk]))
+        order.refresh_from_db()
+        self.assertEqual(order.status, "cancelled")
+        restore.assert_not_called()
+
+    def test_cannot_cancel_collected_order(self):
+        order = self.make_order(status="collected")
+        self.client.force_login(self.staff)
+        self.client.post(reverse("adminpanel:order_cancel", args=[order.pk]))
+        order.refresh_from_db()
+        self.assertEqual(order.status, "collected")
+        self.assertEqual(order.payment_status, "paid")
+
+    def test_refund_collected_order(self):
+        order = self.make_order(status="collected")
+        self.client.force_login(self.staff)
+        self.client.post(reverse("adminpanel:order_refund", args=[order.pk]))
+        order.refresh_from_db()
+        self.assertEqual(order.status, "collected")
+        self.assertEqual(order.payment_status, "refunded")
+
+    def test_cannot_refund_order_still_in_queue(self):
+        order = self.make_order(status="preparing")
+        self.client.force_login(self.staff)
+        self.client.post(reverse("adminpanel:order_refund", args=[order.pk]))
+        order.refresh_from_db()
+        self.assertEqual(order.payment_status, "paid")
+
+    def test_cancel_rejects_get(self):
+        order = self.make_order()
+        self.client.force_login(self.staff)
+        r = self.client.get(reverse("adminpanel:order_cancel", args=[order.pk]))
+        self.assertEqual(r.status_code, 405)

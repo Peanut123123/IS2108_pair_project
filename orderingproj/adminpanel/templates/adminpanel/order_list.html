@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head><title>Orders</title></head>
+<body>
+  <p><a href="{% url 'adminpanel:dashboard' %}">&larr; Dashboard</a></p>
+  <h1>Orders</h1>
+  <p>
+    Show: <a href="?status=all">All</a>
+    {% for value, label in status_choices %} | <a href="?status={{ value }}">{{ label }}</a>{% endfor %}
+    (now: {{ status }})
+  </p>
+  <table border="1" cellpadding="6">
+    <tr><th>Order</th><th>Customer</th><th>Placed</th><th>Status</th><th>Payment</th><th>Total</th><th></th></tr>
+    {% for o in orders %}
+      <tr>
+        <td>#{{ o.order_number }}</td>
+        <td>{% if o.customer %}{{ o.customer.nickname }}{% else %}Guest {{ o.guest_contact }}{% endif %}</td>
+        <td>{{ o.placed_at|date:"d M Y H:i" }}</td>
+        <td>{{ o.get_status_display }}</td>
+        <td>{{ o.get_payment_status_display }}</td>
+        <td>${{ o.total }}</td>
+        <td><a href="{% url 'adminpanel:order_detail' o.pk %}">View</a></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="7">No orders.</td></tr>
+    {% endfor %}
+  </table>
+</body>
+</html>

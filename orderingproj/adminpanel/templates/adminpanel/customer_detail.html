@@ -21,7 +21,7 @@
     <tr><th>Order</th><th>Placed</th><th>Status</th><th>Total</th></tr>
     {% for o in orders %}
       <tr>
-        <td>#{{ o.order_number }}</td>
+        <td><a href="{% url 'adminpanel:order_detail' o.pk %}">#{{ o.order_number }}</a></td>
         <td>{{ o.placed_at|date:"d M Y H:i" }}</td>
         <td>{{ o.get_status_display }}</td>
         <td>${{ o.total }}</td>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head><title>Order #{{ order.order_number }}</title></head>
+<body>
+  <p><a href="{% url 'adminpanel:order_list' %}">&larr; Orders</a></p>
+  <h1>Order #{{ order.order_number }}</h1>
+  {% for message in messages %}<p><strong>{{ message }}</strong></p>{% endfor %}
+
+  <p>Customer: {% if order.customer %}{{ order.customer.nickname }}{% else %}Guest {{ order.guest_name }} ({{ order.guest_contact }}){% endif %}</p>
+  <p>Placed: {{ order.placed_at|date:"d M Y H:i" }}</p>
+  <p>Pickup: {% if order.pickup_time %}{{ order.pickup_time|date:"d M Y H:i" }}{% else %}-{% endif %}</p>
+  <p>Status: {{ order.get_status_display }} | Payment: {{ order.get_payment_status_display }} | Total: ${{ order.total }}</p>
+
+  <h2>Items</h2>
+  <ul>
+    {% for item in order.items.all %}
+      <li>
+        {{ item.quantity }} x {{ item.dish_name }} (${{ item.line_total }})
+        {% for c in item.choices.all %}
+          <br>&nbsp;&nbsp;{{ c.group_name }}: {{ c.option_name }}{% if c.quantity > 1 %} ×{{ c.quantity }}{% endif %}
+        {% endfor %}
+      </li>
+    {% endfor %}
+  </ul>
+
+  {% if can_cancel %}
+    <form method="post" action="{% url 'adminpanel:order_cancel' order.pk %}">
+      {% csrf_token %}
+      <button type="submit">Cancel order and refund</button>
+    </form>
+  {% endif %}
+  {% if can_refund %}
+    <form method="post" action="{% url 'adminpanel:order_refund' order.pk %}">
+      {% csrf_token %}
+      <button type="submit">Refund order</button>
+    </form>
+  {% endif %}
+
+  <h2>Support requests</h2>
+  <ul>
+    {% for sr in order.support_requests.all %}
+      <li><a href="{% url 'adminpanel:support_detail' sr.pk %}">{{ sr.category_label }}</a> ({{ sr.get_status_display }})</li>
+    {% empty %}
+      <li>None.</li>
+    {% endfor %}
+  </ul>
+</body>
+</html>

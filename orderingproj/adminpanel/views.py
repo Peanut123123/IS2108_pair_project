@@ -9,7 +9,9 @@ from django.contrib import messages
 from .forms import StaffLoginForm, OpeningHoursFormSet, SupportReplyForm
 from .models import OpeningHours, WEEKDAYS
 from orders.models import Order, Review, SupportRequest
+from django.db import transaction
 from django.db.models import Count, Q
+from inventory.services import restore_stock
 from accounts.models import Customer
 
 # Create your views here.
@@ -160,3 +162,62 @@ def support_detail(request, pk):
         messages.success(request, "Reply sent and request resolved.")
         return redirect("adminpanel:support_list")
     return render(request, "adminpanel/support_detail.html", {"sr": sr, "form": form})
+
+
+@staff_required
+def order_list(request):
+    status = request.GET.get("status", "all")
+    orders = Order.objects.select_related("customer").order_by("-placed_at")
+    if status in dict(Order.STATUS_CHOICES):
+        orders = orders.filter(status=status)
+    else:
+        status = "all"
+    return render(request, "adminpanel/order_list.html",
+                  {"orders": orders, "status": status, "status_choices": Order.STATUS_CHOICES})
+
+
+@staff_required
+def order_detail(request, pk):
+    order = get_object_or_404(
+        Order.objects.select_related("customer").prefetch_related("items__choices", "support_requests"),
+        pk=pk,
+    )
+    return render(request, "adminpanel/order_detail.html", {
+        "order": order,
+        "can_cancel": order.status in Order.CURRENT_STATUSES,
+        "can_refund": order.status == "collected" and order.payment_status == "paid",
+    })
+
+
+@staff_required
+@require_POST
+def order_cancel(request, pk):
+    """AD-07: staff cancel an order that is still in the queue and refund it (simulated)."""
+    order = get_object_or_404(Order, pk=pk)
+    previous = order.status
+    with transaction.atomic():
+        # Only cancel if the status has not changed since the page was loaded.
+        changed = Order.objects.filter(pk=order.pk, status=previous, status__in=Order.CURRENT_STATUSES).update(
+            status="cancelled", payment_status="refunded")
+        # Nothing has been made yet for a 'received' order, so give the ingredients back.
+        if changed and previous == "received":
+            restore_stock(order)
+    if changed:
+        messages.success(request, f"Order #{order.order_number} cancelled and refunded.")
+    else:
+        messages.error(request, "This order can no longer be cancelled.")
+    return redirect("adminpanel:order_detail", pk=order.pk)
+
+
+@staff_required
+@require_POST
+def order_refund(request, pk):
+    """AD-07: refund an order that was already collected (simulated). Status stays 'collected'."""
+    order = get_object_or_404(Order, pk=pk)
+    changed = Order.objects.filter(pk=order.pk, status="collected", payment_status="paid").update(
+        payment_status="refunded")
+    if changed:
+        messages.success(request, f"Order #{order.order_number} refunded.")
+    else:
+        messages.error(request, "Only a collected, paid order can be refunded.")
+    return redirect("adminpanel:order_detail", pk=order.pk)
