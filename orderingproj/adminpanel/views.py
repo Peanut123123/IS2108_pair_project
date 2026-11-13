@@ -6,9 +6,9 @@ from django.views.decorators.http import require_POST
 from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import reverse_lazy
 from django.contrib import messages
-from .forms import StaffLoginForm, OpeningHoursFormSet
+from .forms import StaffLoginForm, OpeningHoursFormSet, SupportReplyForm
 from .models import OpeningHours, WEEKDAYS
-from orders.models import Order
+from orders.models import Order, Review, SupportRequest
 from django.db.models import Count, Q
 from accounts.models import Customer
 
@@ -28,6 +28,8 @@ class StaffLogoutView(LogoutView):
 
 @staff_required
 def dashboard(request):
+    pending_support = SupportRequest.objects.filter(status=SupportRequest.PENDING).count()
+    return render(request, 'adminpanel/dashboard.html', {"pending_support": pending_support})
     return render(request, 'adminpanel/dashboard.html')
 
 NEXT_STATUS = {
@@ -116,3 +118,45 @@ def opening_hours(request):
     else:
         formset = OpeningHoursFormSet(queryset=queryset)
     return render(request, "adminpanel/opening_hours.html", {"formset": formset})
+
+@staff_required
+def review_list(request):
+    reviews = Review.objects.select_related("order")
+    return render(request, "adminpanel/review_list.html", {"reviews": reviews})
+
+
+@staff_required
+@require_POST
+def review_toggle_visible(request, pk):
+    review = get_object_or_404(Review, pk=pk)
+    review.is_visible = not review.is_visible
+    review.save(update_fields=["is_visible"])
+    return redirect("adminpanel:review_list")
+
+
+@staff_required
+def support_list(request):
+    status = request.GET.get("status", "pending")
+    support_requests = SupportRequest.objects.select_related("order", "item")
+    if status in (SupportRequest.PENDING, SupportRequest.RESOLVED):
+        support_requests = support_requests.filter(status=status)
+    else:
+        status = "all"
+    return render(request, "adminpanel/support_list.html",
+                  {"support_requests": support_requests, "status": status})
+
+
+@staff_required
+def support_detail(request, pk):
+    sr = get_object_or_404(SupportRequest.objects.select_related("order", "item"), pk=pk)
+    if sr.status == SupportRequest.RESOLVED:
+        # Locked: a resolved request can be read but not changed.
+        return render(request, "adminpanel/support_detail.html", {"sr": sr, "form": None})
+    form = SupportReplyForm(request.POST or None, instance=sr)
+    if request.method == "POST" and form.is_valid():
+        sr = form.save(commit=False)
+        sr.status = SupportRequest.RESOLVED
+        sr.save()
+        messages.success(request, "Reply sent and request resolved.")
+        return redirect("adminpanel:support_list")
+    return render(request, "adminpanel/support_detail.html", {"sr": sr, "form": form})

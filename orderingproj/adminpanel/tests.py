@@ -304,3 +304,71 @@ class QueuePortionDisplayTests(TestCase):
         r = self.client.get(reverse("adminpanel:queue"))
         self.assertContains(r, "Sauce: Mayo")
         self.assertNotContains(r, "Mayo ×1")
+
+class ReviewSupportAdminTests(TestCase):
+    """AD-10: review moderation and support replies."""
+
+    def setUp(self):
+        from orders.models import Review, SupportRequest
+        User = get_user_model()
+        self.staff = User.objects.create_user("staff_r", password="Staff#2026", is_staff=True)
+        self.customer = User.objects.create_user("cust_r", password="Cust#2026")
+        self.order = Order.objects.create(total="9.00", estimated_wait_minutes=10, status="collected")
+        self.review = Review.objects.create(order=self.order, rating=2, comment="Cold food")
+        self.sr = SupportRequest.objects.create(
+            order=self.order, category="missing_item", description="No drink")
+
+    def test_pages_require_staff(self):
+        self.client.force_login(self.customer)
+        for name, args in [("review_list", []), ("support_list", []),
+                           ("support_detail", [self.sr.pk])]:
+            r = self.client.get(reverse(f"adminpanel:{name}", args=args))
+            self.assertEqual(r.status_code, 302, name)
+
+    def test_review_can_be_hidden_and_shown_again(self):
+        self.client.force_login(self.staff)
+        url = reverse("adminpanel:review_toggle_visible", args=[self.review.pk])
+        self.client.post(url)
+        self.review.refresh_from_db()
+        self.assertFalse(self.review.is_visible)
+        self.client.post(url)
+        self.review.refresh_from_db()
+        self.assertTrue(self.review.is_visible)
+
+    def test_toggle_rejects_get(self):
+        self.client.force_login(self.staff)
+        r = self.client.get(reverse("adminpanel:review_toggle_visible", args=[self.review.pk]))
+        self.assertEqual(r.status_code, 405)
+
+    def test_support_list_defaults_to_pending(self):
+        self.client.force_login(self.staff)
+        r = self.client.get(reverse("adminpanel:support_list"))
+        self.assertContains(r, "Missing item")
+
+    def test_reply_resolves_request(self):
+        self.client.force_login(self.staff)
+        r = self.client.post(reverse("adminpanel:support_detail", args=[self.sr.pk]),
+                             {"staff_reply": "Sorry, refunded.", "resolution": "refund"})
+        self.assertRedirects(r, reverse("adminpanel:support_list"))
+        self.sr.refresh_from_db()
+        self.assertEqual(self.sr.status, "resolved")
+        self.assertEqual(self.sr.resolution, "refund")
+        self.assertEqual(self.sr.staff_reply, "Sorry, refunded.")
+        self.assertIsNotNone(self.sr.resolved_at)
+
+    def test_reply_needs_text_and_resolution(self):
+        self.client.force_login(self.staff)
+        r = self.client.post(reverse("adminpanel:support_detail", args=[self.sr.pk]),
+                             {"staff_reply": "", "resolution": ""})
+        self.assertEqual(r.status_code, 200)
+        self.sr.refresh_from_db()
+        self.assertEqual(self.sr.status, "pending")
+
+    def test_resolved_request_is_locked(self):
+        self.client.force_login(self.staff)
+        url = reverse("adminpanel:support_detail", args=[self.sr.pk])
+        self.client.post(url, {"staff_reply": "First reply", "resolution": "replacement"})
+        self.client.post(url, {"staff_reply": "Changed", "resolution": "refund"})
+        self.sr.refresh_from_db()
+        self.assertEqual(self.sr.staff_reply, "First reply")
+        self.assertEqual(self.sr.resolution, "replacement")

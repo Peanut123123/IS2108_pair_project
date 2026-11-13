@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head><title>Reviews</title></head>
+<body>
+  <p><a href="{% url 'adminpanel:dashboard' %}">&larr; Dashboard</a></p>
+  <h1>Reviews</h1>
+  <table border="1" cellpadding="6">
+    <tr><th>Order</th><th>Rating</th><th>Comment</th><th>Date</th><th>Shown to customers</th><th></th></tr>
+    {% for r in reviews %}
+      <tr>
+        <td>#{{ r.order.order_number }}</td>
+        <td>{{ r.stars }}</td>
+        <td>{{ r.comment|default:"(no comment)" }}</td>
+        <td>{{ r.created_at|date:"d M Y H:i" }}</td>
+        <td>{% if r.is_visible %}Yes{% else %}Hidden{% endif %}</td>
+        <td>
+          <form method="post" action="{% url 'adminpanel:review_toggle_visible' r.pk %}">
+            {% csrf_token %}
+            <button type="submit">{% if r.is_visible %}Hide{% else %}Show{% endif %}</button>
+          </form>
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6">No reviews yet.</td></tr>
+    {% endfor %}
+  </table>
+</body>
+</html>
