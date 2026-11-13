@@ -29,6 +29,7 @@
       "name": "Flour",
       "extra_price": "0.00",
       "extra_portion_price": "1.00",
+      "allow_extra_portions": false,
       "is_available": true
     }
   },
@@ -40,6 +41,7 @@
       "name": "Wholewheat",
       "extra_price": "0.00",
       "extra_portion_price": "1.00",
+      "allow_extra_portions": false,
       "is_available": true
     }
   },
@@ -61,6 +63,7 @@
       "name": "Chicken",
       "extra_price": "0.00",
       "extra_portion_price": "2.00",
+      "allow_extra_portions": true,
       "is_available": true
     }
   },
@@ -72,6 +75,7 @@
       "name": "Beef",
       "extra_price": "0.00",
       "extra_portion_price": "2.00",
+      "allow_extra_portions": true,
       "is_available": true
     }
   },
@@ -83,6 +87,7 @@
       "name": "Lamb",
       "extra_price": "0.00",
       "extra_portion_price": "2.00",
+      "allow_extra_portions": true,
       "is_available": true
     }
   },
@@ -104,6 +109,7 @@
       "name": "Beans",
       "extra_price": "0.00",
       "extra_portion_price": "0.50",
+      "allow_extra_portions": true,
       "is_available": true
     }
   },
@@ -115,6 +121,7 @@
       "name": "Cheese",
       "extra_price": "0.00",
       "extra_portion_price": "0.50",
+      "allow_extra_portions": true,
       "is_available": true
     }
   },
@@ -126,6 +133,7 @@
       "name": "Salsa",
       "extra_price": "0.00",
       "extra_portion_price": "0.50",
+      "allow_extra_portions": true,
       "is_available": true
     }
   },
@@ -137,6 +145,7 @@
       "name": "Guacamole",
       "extra_price": "0.00",
       "extra_portion_price": "0.50",
+      "allow_extra_portions": true,
       "is_available": true
     }
   },
@@ -158,6 +167,7 @@
       "name": "Garlic",
       "extra_price": "0.00",
       "extra_portion_price": "0.30",
+      "allow_extra_portions": false,
       "is_available": true
     }
   },
@@ -169,6 +179,7 @@
       "name": "Chilli",
       "extra_price": "0.00",
       "extra_portion_price": "0.30",
+      "allow_extra_portions": false,
       "is_available": true
     }
   },
@@ -180,6 +191,7 @@
       "name": "Tahini",
       "extra_price": "0.00",
       "extra_portion_price": "0.30",
+      "allow_extra_portions": false,
       "is_available": true
     }
   },
@@ -213,6 +225,7 @@
       "name": "Pita",
       "extra_price": "0.00",
       "extra_portion_price": "1.00",
+      "allow_extra_portions": false,
       "is_available": true
     }
   },
@@ -224,6 +237,7 @@
       "name": "Wrap",
       "extra_price": "0.00",
       "extra_portion_price": "1.00",
+      "allow_extra_portions": false,
       "is_available": true
     }
   },
@@ -245,6 +259,7 @@
       "name": "Chicken",
       "extra_price": "0.00",
       "extra_portion_price": "2.00",
+      "allow_extra_portions": true,
       "is_available": true
     }
   },
@@ -256,6 +271,7 @@
       "name": "Lamb",
       "extra_price": "0.00",
       "extra_portion_price": "2.00",
+      "allow_extra_portions": true,
       "is_available": true
     }
   },
@@ -277,6 +293,7 @@
       "name": "Beans",
       "extra_price": "0.00",
       "extra_portion_price": "0.50",
+      "allow_extra_portions": true,
       "is_available": true
     }
   },
@@ -288,6 +305,7 @@
       "name": "Cheese",
       "extra_price": "0.00",
       "extra_portion_price": "0.50",
+      "allow_extra_portions": true,
       "is_available": true
     }
   },
@@ -299,6 +317,7 @@
       "name": "Salsa",
       "extra_price": "0.00",
       "extra_portion_price": "0.50",
+      "allow_extra_portions": true,
       "is_available": true
     }
   },
@@ -310,6 +329,7 @@
       "name": "Guacamole",
       "extra_price": "0.00",
       "extra_portion_price": "0.50",
+      "allow_extra_portions": true,
       "is_available": true
     }
   },
@@ -331,6 +351,7 @@
       "name": "Garlic",
       "extra_price": "0.00",
       "extra_portion_price": "0.30",
+      "allow_extra_portions": false,
       "is_available": true
     }
   },
@@ -342,6 +363,7 @@
       "name": "Chilli",
       "extra_price": "0.00",
       "extra_portion_price": "0.30",
+      "allow_extra_portions": false,
       "is_available": true
     }
   },
@@ -353,6 +375,7 @@
       "name": "Tahini",
       "extra_price": "0.00",
       "extra_portion_price": "0.30",
+      "allow_extra_portions": false,
       "is_available": true
     }
   },
@@ -386,6 +409,7 @@
       "name": "White Rice",
       "extra_price": "0.00",
       "extra_portion_price": "1.00",
+      "allow_extra_portions": false,
       "is_available": true
     }
   },
@@ -397,6 +421,7 @@
       "name": "Brown Rice",
       "extra_price": "0.00",
       "extra_portion_price": "1.00",
+      "allow_extra_portions": false,
       "is_available": true
     }
   },
@@ -418,6 +443,7 @@
       "name": "Chicken",
       "extra_price": "0.00",
       "extra_portion_price": "2.00",
+      "allow_extra_portions": true,
       "is_available": true
     }
   },
@@ -429,6 +455,7 @@
       "name": "Beef",
       "extra_price": "0.00",
       "extra_portion_price": "2.00",
+      "allow_extra_portions": true,
       "is_available": true
     }
   },
@@ -440,6 +467,7 @@
       "name": "Lamb",
       "extra_price": "0.00",
       "extra_portion_price": "2.00",
+      "allow_extra_portions": true,
       "is_available": true
     }
   },
@@ -461,6 +489,7 @@
       "name": "Egg",
       "extra_price": "0.00",
       "extra_portion_price": "0.50",
+      "allow_extra_portions": true,
       "is_available": true
     }
   },
@@ -472,6 +501,7 @@
       "name": "Corn",
       "extra_price": "0.00",
       "extra_portion_price": "0.50",
+      "allow_extra_portions": true,
       "is_available": true
     }
   },
@@ -483,6 +513,7 @@
       "name": "Potato",
       "extra_price": "0.00",
       "extra_portion_price": "0.50",
+      "allow_extra_portions": true,
       "is_available": true
     }
   },
@@ -494,6 +525,7 @@
       "name": "Salad",
       "extra_price": "0.00",
       "extra_portion_price": "0.50",
+      "allow_extra_portions": true,
       "is_available": true
     }
   },
@@ -505,6 +537,7 @@
       "name": "Edamame",
       "extra_price": "0.00",
       "extra_portion_price": "0.50",
+      "allow_extra_portions": true,
       "is_available": true
     }
   },
@@ -526,6 +559,7 @@
       "name": "Garlic",
       "extra_price": "0.00",
       "extra_portion_price": "0.30",
+      "allow_extra_portions": false,
       "is_available": true
     }
   },
@@ -537,6 +571,7 @@
       "name": "Chilli",
       "extra_price": "0.00",
       "extra_portion_price": "0.30",
+      "allow_extra_portions": false,
       "is_available": true
     }
   },
@@ -548,6 +583,7 @@
       "name": "Tahini",
       "extra_price": "0.00",
       "extra_portion_price": "0.30",
+      "allow_extra_portions": false,
       "is_available": true
     }
   },

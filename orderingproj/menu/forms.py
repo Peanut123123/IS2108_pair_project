@@ -11,12 +11,16 @@ class DishForm(forms.ModelForm):
 class OptionGroupForm(forms.ModelForm):
     class Meta:
         model = OptionGroup
-        fields = ["name", "min_choices", "max_choices"]
+        fields = ["name", "min_choices", "max_choices", "max_portions"]
 
     def __init__(self, *args, dish=None, **kwargs):
         super().__init__(*args, **kwargs)
         # On create the view passes the dish; on edit it comes from the saved group.
         self.dish = dish or (self.instance.dish if self.instance.pk else None)
+        self.fields["max_portions"].label = "Most portions allowed"
+        self.fields["max_portions"].help_text = (
+            "Hard limit on portions in this group, including extra portions. Leave empty for no limit."
+        )
 
     def clean(self):
         cleaned = super().clean()
@@ -27,6 +31,9 @@ class OptionGroupForm(forms.ModelForm):
                 self.add_error("max_choices", "Must be at least 1.")
             elif high < low:
                 self.add_error("max_choices", "Max cannot be less than min.")
+        cap = cleaned.get("max_portions")
+        if cap is not None and high is not None and cap < max(high, 1):
+            self.add_error("max_portions", "Cannot be less than the portions included (max).")
         name = cleaned.get("name")
         if name and self.dish:
             clash = OptionGroup.objects.filter(dish=self.dish, name__iexact=name)
@@ -40,15 +47,19 @@ class OptionGroupForm(forms.ModelForm):
 class OptionForm(forms.ModelForm):
     class Meta:
         model = Option
-        fields = ["name", "extra_price", "extra_portion_price", "is_available"]
+        fields = ["name", "extra_price", "allow_extra_portions", "extra_portion_price", "is_available"]
 
     def __init__(self, *args, group=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.group = group or (self.instance.group if self.instance.pk else None)
         # Optional: left empty means extra portions of this option are free.
+        self.fields["allow_extra_portions"].label = "Allow extra portions"
+        self.fields["allow_extra_portions"].help_text = (
+            "Tick to let customers order more than one portion of this option."
+        )
         self.fields["extra_portion_price"].required = False
         self.fields["extra_portion_price"].help_text = (
-            "Charged for each portion above the group's maximum. Leave empty for free."
+            "Only used when extra portions are allowed. Charged for each portion above the group's maximum. Leave empty for free."
         )
 
     def clean_extra_portion_price(self):

@@ -26,6 +26,8 @@ class OptionGroup(models.Model):
     name = models.CharField(max_length=50)  # e.g. "Protein"
     min_choices = models.PositiveSmallIntegerField(default=0)
     max_choices = models.PositiveSmallIntegerField(default=1)
+    # Hard cap on portions in this group (included + extra). Empty means no group cap.
+    max_portions = models.PositiveSmallIntegerField(null=True, blank=True)
 
     class Meta:
         unique_together = ("dish", "name")
@@ -45,6 +47,8 @@ class Option(models.Model):
     extra_portion_price = models.DecimalField(
         max_digits=6, decimal_places=2, default=0, validators=[MinValueValidator(0)]
     )
+    # Staff decide per option whether a customer can order more than one portion.
+    allow_extra_portions = models.BooleanField(default=False)
     is_available = models.BooleanField(default=True)
 
     class Meta:
