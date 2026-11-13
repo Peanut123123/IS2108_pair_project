@@ -3,7 +3,7 @@ from decimal import Decimal
 from unittest import mock
 from zoneinfo import ZoneInfo
 
-from django.test import TestCase
+from django.test import TestCase as DjangoTestCase
 from django.urls import reverse
 
 from accounts.models import Customer
@@ -11,7 +11,23 @@ from inventory.models import DishIngredient, Ingredient, OptionIngredient, Stock
 from . import ml, recommendations
 from menu.models import Dish, Option, OptionGroup
 
+from adminpanel.models import OpeningHours
 from .models import Order, Review, SupportRequest
+
+
+class TestCase(DjangoTestCase):
+    """Most tests use the real clock, so the shop counts as open unless a test sets
+    shop_always_open = False and controls the clock and the opening hours itself (AD-13)."""
+
+    shop_always_open = True
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        if cls.shop_always_open:
+            patcher = mock.patch('orders.views.is_pickup_slot_available', return_value=True)
+            patcher.start()
+            cls.addClassCleanup(patcher.stop)
 
 
 class EditCartTests(TestCase):
@@ -436,6 +452,7 @@ class PickupTimeTests(TestCase):
     """SF-07: estimate at checkout, pickup time choice and kitchen priority."""
 
     fixtures = ["menu"]
+    shop_always_open = False
 
     def setUp(self):
         self.client.post(reverse('guest_start'), {'phone': '91234567'})
@@ -510,11 +527,52 @@ class PickupTimeTests(TestCase):
         self.assertTrue(order.pickup_asap)
         self.assertEqual(order.pickup_time, sg(12, 36))
 
-    def test_no_later_times_near_closing(self):
+    def test_last_pickup_time_is_the_closing_time(self):
+        self.at(sg(20, 40))                       # ready 20:51; shop closes at 21:00
+        response = self.client.get(reverse('checkout'))
+        self.assertEqual([slot['value'] for slot in response.context['slots']], ['2026-11-11T21:00'])
+
+    def test_no_later_times_when_the_next_step_is_after_closing(self):
+        self.at(sg(20, 50))                       # ready 21:01 is after closing
+        response = self.client.get(reverse('checkout'))
+        self.assertContains(response, "We&#x27;re closed right now.")
+
+    def test_checkout_is_blocked_before_opening(self):
+        self.at(sg(9, 30))
+        response = self.client.get(reverse('checkout'))
+        self.assertContains(response, "We&#x27;re closed right now. We open at 11:00 a.m.")
+        self.assertNotContains(response, 'name="pickup"')
+        self.assertNotContains(response, 'Continue to payment')
+
+    def test_checkout_is_blocked_after_closing_until_tomorrow(self):
         self.at(sg(21, 40))
         response = self.client.get(reverse('checkout'))
-        self.assertEqual(response.context['slots'], [])
-        self.assertContains(response, 'No later pickup times are available today.')
+        self.assertContains(response, "We open tomorrow at 11:00 a.m.")
+
+    def test_closed_day_names_the_next_open_day(self):
+        OpeningHours.objects.filter(weekday__in=[2, 3]).update(is_closed=True)   # Wed, Thu
+        self.at(sg(12, 7))
+        response = self.client.get(reverse('checkout'))
+        self.assertContains(response, "We open on Friday at 11:00 a.m.")
+
+    def test_posting_a_pickup_time_while_closed_does_nothing(self):
+        self.at(sg(9, 30))
+        response = self.client.post(reverse('checkout'), {'pickup': 'asap'})
+        self.assertContains(response, "closed right now")
+        self.assertNotIn('pickup_choice', self.client.session)
+
+    def test_payment_is_refused_while_closed(self):
+        self.at(sg(9, 30))
+        self.assertRedirects(self.client.get(reverse('payment')), reverse('checkout'))
+        self.client.post(reverse('payment'))
+        self.assertEqual(Order.objects.count(), 0)
+
+    def test_chosen_time_outside_hours_cannot_be_paid(self):
+        self.at(sg(12, 7))
+        self.client.post(reverse('checkout'), {'pickup': '2026-11-11T13:00'})
+        OpeningHours.objects.filter(weekday=2).update(is_closed=True)           # staff close the shop meanwhile
+        self.assertRedirects(self.client.post(reverse('payment')), reverse('checkout'))
+        self.assertEqual(Order.objects.count(), 0)
 
     def test_staff_queue_order_follows_kitchen_start_time(self):
         self.at(sg(12, 7))

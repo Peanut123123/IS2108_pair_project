@@ -41,6 +41,10 @@
     </ul>
     <h4>Total: ${{ total }}</h4>
 
+    {% if closed %}
+    <div class="alert alert-warning mt-3" role="alert">{{ closed_message }}</div>
+    <a href="{% url 'cart' %}" class="btn btn-primary">Back to cart</a>
+    {% else %}
     <div class="alert alert-secondary mt-3">
       Estimated ready in <strong>~{{ wait }} min</strong> (around {{ earliest|date:"g:i a" }}), based on the orders already in the queue.
     </div>
@@ -67,6 +71,7 @@
     </form>
 
     {% include 'orders/_addons.html' with next=request.path %}
+    {% endif %}
   </main>
 </body>
 </html>
