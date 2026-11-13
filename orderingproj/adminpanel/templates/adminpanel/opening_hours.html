@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<head><title>Opening hours</title></head>
+<body>
+  <p><a href="{% url 'adminpanel:dashboard' %}">&larr; Dashboard</a></p>
+  <h1>Opening hours</h1>
+  <p>Customers can only choose pickup times between opening and closing (the closing time itself is allowed).</p>
+
+  {% for message in messages %}<p><strong>{{ message }}</strong></p>{% endfor %}
+
+  <form method="post">
+    {% csrf_token %}
+    {{ formset.management_form }}
+    {% if formset.non_form_errors %}{{ formset.non_form_errors }}{% endif %}
+    <table border="1" cellpadding="6">
+      <tr><th>Day</th><th>Opens</th><th>Closes</th><th>Closed all day</th></tr>
+      {% for form in formset %}
+        <tr>
+          <td>{{ form.instance.get_weekday_display }}{% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}</td>
+          <td>{{ form.open_time }}</td>
+          <td>{{ form.close_time }}</td>
+          <td>{{ form.is_closed }}</td>
+        </tr>
+        {% if form.errors %}
+          <tr><td colspan="4">{{ form.non_field_errors }}{{ form.open_time.errors }}{{ form.close_time.errors }}</td></tr>
+        {% endif %}
+      {% endfor %}
+    </table>
+    <button type="submit">Save</button>
+  </form>
+</body>
+</html>
