@@ -74,6 +74,12 @@ class Order(models.Model):
         super().save(*args, **kwargs)
 
     @property
+    def can_cancel(self):
+        """SF-17: customers may cancel only until the kitchen starts preparing it,
+        i.e. while staff have not yet moved it past 'Received' in the order queue."""
+        return self.status == 'received'
+
+    @property
     def actual_ready_minutes(self):
         """Minutes from placing the order to it being ready, or None if not ready yet."""
         if self.actual_ready_at is None:

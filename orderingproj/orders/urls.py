@@ -13,6 +13,7 @@ urlpatterns = [
     path('payment/', views.payment, name='payment'),
     path('order/<int:order_id>/', views.order_confirmation, name='order_confirmation'),
     path('order/<int:order_id>/track/', views.order_tracking, name='order_tracking'),
+    path('order/<int:order_id>/cancel/', views.cancel_order, name='cancel_order'),
     path('order/<int:order_id>/review/', views.review_order, name='review_order'),
     path('order/<int:order_id>/report-problem/', views.report_problem, name='report_problem'),
     path('order/<int:order_id>/support/', views.support_requests, name='support_requests'),

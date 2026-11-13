@@ -16,7 +16,7 @@
     <h1 class="display-5 fw-bold">#{{ order.order_number }}</h1>
 
     {% if order.status == 'cancelled' %}
-      <div class="alert alert-secondary">This order was cancelled.</div>
+      <div class="alert alert-secondary">This order was cancelled.{% if order.payment_status == 'refunded' %} Your payment of ${{ order.total }} has been refunded.{% endif %}</div>
     {% else %}
       <ol class="list-unstyled d-flex justify-content-between text-center my-4 tracking-steps">
         {% for step in steps %}
@@ -78,6 +78,10 @@
       <p class="text-muted small mt-3">This page updates automatically every {{ refresh_seconds }} seconds. Last checked {{ checked_at|date:"g:i:s a" }}.</p>
     {% endif %}
 
+    {% if order.can_cancel %}
+      <p class="small text-muted mt-3 mb-1">Ordered the wrong thing? You can cancel until the kitchen starts preparing it.</p>
+      <a href="{% url 'cancel_order' order.pk %}" class="btn btn-outline-danger mb-2">Cancel order</a><br>
+    {% endif %}
     <a href="{% url 'menu' %}" class="btn btn-outline-primary mt-2">Back to menu</a>
     {% if order.customer %}<a href="{% url 'order_history' %}" class="btn btn-outline-secondary mt-2">My orders</a>{% endif %}
   </main>

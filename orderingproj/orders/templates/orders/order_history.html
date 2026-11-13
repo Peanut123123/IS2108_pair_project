@@ -25,6 +25,9 @@
             <div class="d-flex gap-2">
             {% if order.status == 'received' or order.status == 'preparing' or order.status == 'ready' %}
               <a href="{% url 'order_tracking' order.pk %}" class="btn btn-outline-success">Track</a>
+              {% if order.can_cancel %}
+                <a href="{% url 'cancel_order' order.pk %}" class="btn btn-outline-danger">Cancel</a>
+              {% endif %}
             {% elif order.status == 'collected' %}
               {% if order.review %}
                 <a href="{% url 'review_order' order.pk %}" class="btn btn-outline-secondary" title="Your review">

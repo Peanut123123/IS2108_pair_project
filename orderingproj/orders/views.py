@@ -13,6 +13,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.http import Http404
 from django.views.decorators.http import require_POST
 
+from inventory.services import deduct_stock, restore_stock
 from menu.models import Dish
 
 from . import ml
@@ -519,6 +520,10 @@ def payment(request):
                         OrderItemChoice.objects.create(
                             item=order_item, group_name=choice['group'],
                             option_name=option['name'], quantity=option['qty'])
+            # Use up the ingredients in Davin's inventory (shown in the admin
+            # panel's Inventory page). Inside the same transaction, so an order
+            # is never saved without its stock being taken off.
+            deduct_stock(order)
 
         save_cart(request, [])
         request.session.pop('pickup_choice', None)
@@ -594,6 +599,35 @@ def order_tracking(request, order_id):
         'checked_at': timezone.now(),
     })
 
+
+
+def cancel_order(request, order_id):
+    """SF-17: cancel an order placed by mistake, before the kitchen starts it.
+    GET shows a confirmation page; POST cancels, refunds (simulated) and puts
+    the ingredients back in stock."""
+    order = get_object_or_404(Order.objects.prefetch_related('items'), pk=order_id)
+    if not can_view_order(request, order):
+        return redirect('menu')
+    if not order.can_cancel:
+        messages.error(request, 'This order can no longer be cancelled because the kitchen has already started it.')
+        return redirect('order_tracking', order_id=order.pk)
+
+    if request.method == 'POST':
+        with transaction.atomic():
+            # Only cancel if it is still 'received' at this exact moment, in case
+            # staff pressed "Start preparing" while the customer was on this page.
+            changed = Order.objects.filter(pk=order.pk, status='received').update(
+                status='cancelled', payment_status='refunded')
+            if changed:
+                restore_stock(order)
+        if not changed:
+            messages.error(request, 'Sorry, the kitchen has just started your order, so it can no longer be cancelled.')
+            return redirect('order_tracking', order_id=order.pk)
+        messages.success(request, f'Order #{order.order_number} has been cancelled. '
+                                  f'${order.total} will be refunded to your original payment method.')
+        return redirect('order_tracking', order_id=order.pk)
+
+    return render(request, 'orders/cancel_order.html', {'order': order})
 
 
 def review_order(request, order_id):
