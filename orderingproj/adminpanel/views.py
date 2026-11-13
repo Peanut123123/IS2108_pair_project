@@ -5,7 +5,9 @@ from django.contrib.auth.decorators import user_passes_test
 from django.views.decorators.http import require_POST
 from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import reverse_lazy
-from .forms import StaffLoginForm
+from django.contrib import messages
+from .forms import StaffLoginForm, OpeningHoursFormSet
+from .models import OpeningHours, WEEKDAYS
 from orders.models import Order
 from django.db.models import Count, Q
 from accounts.models import Customer
@@ -97,3 +99,20 @@ def customer_toggle_active(request, pk):
     customer.user.is_active = not customer.user.is_active
     customer.user.save(update_fields=["is_active"])
     return redirect("adminpanel:customer_detail", pk=customer.pk)
+
+
+@staff_required
+def opening_hours(request):
+    # Make sure all seven weekdays have a row, so the form always shows a full week.
+    for weekday, _ in WEEKDAYS:
+        OpeningHours.objects.get_or_create(weekday=weekday)
+    queryset = OpeningHours.objects.all()
+    if request.method == "POST":
+        formset = OpeningHoursFormSet(request.POST, queryset=queryset)
+        if formset.is_valid():
+            formset.save()
+            messages.success(request, "Opening hours saved.")
+            return redirect("adminpanel:opening_hours")
+    else:
+        formset = OpeningHoursFormSet(queryset=queryset)
+    return render(request, "adminpanel/opening_hours.html", {"formset": formset})

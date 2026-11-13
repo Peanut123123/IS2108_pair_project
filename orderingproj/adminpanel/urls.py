@@ -13,4 +13,5 @@ urlpatterns = [
     path("customers/", views.customer_list, name="customer_list"),
     path("customers/<int:pk>/", views.customer_detail, name="customer_detail"),
     path("customers/<int:pk>/toggle-active/", views.customer_toggle_active, name="customer_toggle_active"),
+    path('hours/', views.opening_hours, name='opening_hours'),
 ]

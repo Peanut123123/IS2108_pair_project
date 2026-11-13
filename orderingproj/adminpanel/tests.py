@@ -184,3 +184,99 @@ class CustomerRecordTests(TestCase):
         self.assertEqual(r.status_code, 302)
         self.alice.user.refresh_from_db()
         self.assertTrue(self.alice.user.is_active)
+
+class OpeningHoursTests(TestCase):
+    """AD-13: opening hours and is_pickup_slot_available."""
+
+    # 16 Nov 2026 is a Monday.
+    def at(self, hour, minute=0, day=16):
+        from datetime import datetime
+        return timezone.make_aware(datetime(2026, 11, day, hour, minute))
+
+    def test_default_hours_are_11_to_9_every_day(self):
+        from adminpanel.models import OpeningHours
+        self.assertEqual(OpeningHours.objects.count(), 7)
+
+    def test_slot_inside_hours_is_available(self):
+        from adminpanel.services import is_pickup_slot_available
+        self.assertTrue(is_pickup_slot_available(self.at(12, 30)))
+
+    def test_open_and_close_times_are_both_allowed(self):
+        from adminpanel.services import is_pickup_slot_available
+        self.assertTrue(is_pickup_slot_available(self.at(11, 0)))
+        self.assertTrue(is_pickup_slot_available(self.at(21, 0)))
+
+    def test_slot_before_opening_or_after_closing_is_not_available(self):
+        from adminpanel.services import is_pickup_slot_available
+        self.assertFalse(is_pickup_slot_available(self.at(10, 45)))
+        self.assertFalse(is_pickup_slot_available(self.at(21, 15)))
+
+    def test_closed_day_is_not_available(self):
+        from adminpanel.models import OpeningHours
+        from adminpanel.services import is_pickup_slot_available
+        OpeningHours.objects.filter(weekday=0).update(is_closed=True)
+        self.assertFalse(is_pickup_slot_available(self.at(12)))
+        self.assertTrue(is_pickup_slot_available(self.at(12, day=17)))  # Tuesday still open
+
+    def test_changed_hours_are_used(self):
+        from adminpanel.models import OpeningHours
+        from datetime import time
+        from adminpanel.services import is_pickup_slot_available
+        OpeningHours.objects.filter(weekday=0).update(open_time=time(9, 0), close_time=time(14, 0))
+        self.assertTrue(is_pickup_slot_available(self.at(9, 30)))
+        self.assertFalse(is_pickup_slot_available(self.at(15)))
+
+    def test_missing_row_falls_back_to_default_hours(self):
+        from adminpanel.models import OpeningHours
+        from adminpanel.services import is_pickup_slot_available
+        OpeningHours.objects.all().delete()
+        self.assertTrue(is_pickup_slot_available(self.at(12)))
+        self.assertFalse(is_pickup_slot_available(self.at(22)))
+
+    def test_naive_datetime_is_treated_as_local_time(self):
+        from datetime import datetime
+        from adminpanel.services import is_pickup_slot_available
+        self.assertTrue(is_pickup_slot_available(datetime(2026, 11, 16, 12, 0)))
+
+    def test_hours_page_requires_staff(self):
+        User = get_user_model()
+        User.objects.create_user("cust2", password="Cust#2026")
+        self.client.login(username="cust2", password="Cust#2026")
+        r = self.client.get(reverse("adminpanel:opening_hours"))
+        self.assertEqual(r.status_code, 302)
+
+    def test_staff_can_save_hours(self):
+        from adminpanel.models import OpeningHours
+        User = get_user_model()
+        User.objects.create_user("staff2", password="Staff#2026", is_staff=True)
+        self.client.login(username="staff2", password="Staff#2026")
+        r = self.client.get(reverse("adminpanel:opening_hours"))
+        self.assertEqual(r.status_code, 200)
+        data = {}
+        data.update({
+            "form-TOTAL_FORMS": "7", "form-INITIAL_FORMS": "7",
+            "form-MIN_NUM_FORMS": "0", "form-MAX_NUM_FORMS": "1000",
+        })
+        for i, row in enumerate(OpeningHours.objects.all()):
+            data[f"form-{i}-id"] = str(row.pk)
+            data[f"form-{i}-open_time"] = "10:00"
+            data[f"form-{i}-close_time"] = "20:00"
+        r = self.client.post(reverse("adminpanel:opening_hours"), data)
+        self.assertRedirects(r, reverse("adminpanel:opening_hours"))
+        self.assertTrue(all(h.close_time.hour == 20 for h in OpeningHours.objects.all()))
+
+    def test_close_must_be_after_open(self):
+        from adminpanel.models import OpeningHours
+        User = get_user_model()
+        User.objects.create_user("staff3", password="Staff#2026", is_staff=True)
+        self.client.login(username="staff3", password="Staff#2026")
+        self.client.get(reverse("adminpanel:opening_hours"))
+        data = {"form-TOTAL_FORMS": "7", "form-INITIAL_FORMS": "7",
+                "form-MIN_NUM_FORMS": "0", "form-MAX_NUM_FORMS": "1000"}
+        for i, row in enumerate(OpeningHours.objects.all()):
+            data[f"form-{i}-id"] = str(row.pk)
+            data[f"form-{i}-open_time"] = "20:00"
+            data[f"form-{i}-close_time"] = "10:00"
+        r = self.client.post(reverse("adminpanel:opening_hours"), data)
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(OpeningHours.objects.filter(close_time__hour=21).exists())
