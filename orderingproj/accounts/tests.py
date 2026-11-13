@@ -86,3 +86,70 @@ class LoginLogoutProfileTests(TestCase):
         self.assertContains(response, 'Student')
         response = self.client.post(reverse('accounts:logout'))
         self.assertRedirects(response, reverse('menu'))
+
+
+class EditProfileTests(TestCase):
+    def setUp(self):
+        self.client.post(reverse('accounts:register'), VALID)  # stays logged in
+
+    def edit(self, **changes):
+        data = {'nickname': 'Jia', 'age': 21, 'employment_status': 'student', 'username': 'jia21'}
+        data.update(changes)
+        return self.client.post(reverse('accounts:edit_profile'), data)
+
+    def test_edit_page_is_prefilled(self):
+        response = self.client.get(reverse('accounts:edit_profile'))
+        self.assertContains(response, 'value="Jia"')
+        self.assertContains(response, 'value="jia21"')
+
+    def test_can_update_every_detail(self):
+        response = self.edit(nickname='JJ', age=30, employment_status='full_time', username='jj30')
+        self.assertRedirects(response, reverse('accounts:profile'))
+        user = User.objects.get(pk=self.client.session['_auth_user_id'])
+        self.assertEqual(user.username, 'jj30')
+        self.assertEqual(user.customer.nickname, 'JJ')
+        self.assertEqual(user.customer.age, 30)
+        self.assertEqual(user.customer.employment_status, 'full_time')
+
+    def test_rejects_taken_username(self):
+        User.objects.create_user('taken', password='Another-Pass-2026')
+        response = self.edit(username='Taken')
+        self.assertContains(response, 'already taken')
+        self.assertEqual(User.objects.get(username='jia21').customer.nickname, 'Jia')
+
+    def test_rejects_out_of_range_age(self):
+        response = self.edit(age=8)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Customer.objects.get().age, 21)
+
+    def test_requires_login(self):
+        self.client.logout()
+        response = self.client.get(reverse('accounts:edit_profile'))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse('accounts:login'), response.url)
+
+    def test_staff_without_customer_is_sent_back(self):
+        self.client.logout()
+        User.objects.create_user('staff1', password='Staff-Pass-2026', is_staff=True)
+        self.client.login(username='staff1', password='Staff-Pass-2026')
+        response = self.client.get(reverse('accounts:edit_profile'))
+        self.assertRedirects(response, reverse('accounts:profile'))
+
+    def test_change_password_keeps_user_logged_in(self):
+        response = self.client.post(reverse('accounts:change_password'), {
+            'old_password': VALID['password1'],
+            'new_password1': 'Kebab-Fan-2027!',
+            'new_password2': 'Kebab-Fan-2027!',
+        })
+        self.assertRedirects(response, reverse('accounts:profile'))
+        self.assertEqual(self.client.get(reverse('accounts:profile')).status_code, 200)
+        self.assertTrue(User.objects.get(username='jia21').check_password('Kebab-Fan-2027!'))
+
+    def test_change_password_needs_old_password(self):
+        response = self.client.post(reverse('accounts:change_password'), {
+            'old_password': 'wrong',
+            'new_password1': 'Kebab-Fan-2027!',
+            'new_password2': 'Kebab-Fan-2027!',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(User.objects.get(username='jia21').check_password(VALID['password1']))

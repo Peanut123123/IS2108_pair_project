@@ -1,5 +1,7 @@
 from django import forms
-from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm, UserCreationForm
+from django.contrib.auth.models import User
+from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.db import transaction
 
 from .models import Customer
@@ -51,3 +53,45 @@ class RegisterForm(BootstrapMixin, UserCreationForm):
 
 class LoginForm(BootstrapMixin, AuthenticationForm):
     pass
+
+
+class EditProfileForm(BootstrapMixin, forms.ModelForm):
+    """Edit profile (SF-16): every customer detail plus the username.
+
+    Age and employment status feed the M1 recommendation, so changing them
+    changes the recommended dish for customers with fewer than 3 orders.
+    """
+
+    username = forms.CharField(
+        max_length=150,
+        # Same rule as registration (Django's built-in username check).
+        validators=[UnicodeUsernameValidator()],
+        help_text='Letters, digits and special characters only.',
+    )
+
+    class Meta:
+        model = Customer
+        fields = ('nickname', 'age', 'employment_status')
+
+    def __init__(self, *args, user, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+        self.fields['username'].initial = user.username
+        self.fields['age'].widget.attrs.update({'min': 13, 'max': 100})
+
+    def clean_username(self):
+        username = self.cleaned_data['username'].strip()
+        taken = User.objects.filter(username__iexact=username).exclude(pk=self.user.pk)
+        if taken.exists():
+            raise forms.ValidationError('That username is already taken.')
+        return username
+
+    def save(self, commit=True):
+        with transaction.atomic():
+            self.user.username = self.cleaned_data['username']
+            self.user.save(update_fields=['username'])
+            return super().save(commit=commit)
+
+
+class ChangePasswordForm(BootstrapMixin, PasswordChangeForm):
+    """Django's built-in change-password form, styled like our other forms."""

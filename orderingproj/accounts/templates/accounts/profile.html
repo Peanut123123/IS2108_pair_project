@@ -13,6 +13,10 @@
     <tr><th>Employment status</th><td>{{ customer.get_employment_status_display }}</td></tr>
     <tr><th>Member since</th><td>{{ customer.created_at|date:"j M Y" }}</td></tr>
 </table>
+<div class="d-flex gap-2 mb-4">
+    <a href="{% url 'accounts:edit_profile' %}" class="btn btn-outline-primary">Edit profile</a>
+    <a href="{% url 'accounts:change_password' %}" class="btn btn-outline-primary">Change password</a>
+</div>
 {% else %}
 <p class="text-muted">This account has no customer profile.</p>
 {% endif %}

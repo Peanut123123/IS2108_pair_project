@@ -1,0 +1,26 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}Edit profile{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Edit profile</h1>
+
+<form method="post" novalidate>
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+
+    <h2 class="h6 text-muted mt-3">About you</h2>
+    {% include 'accounts/_field.html' with field=form.nickname %}
+    {% include 'accounts/_field.html' with field=form.age %}
+    {% include 'accounts/_field.html' with field=form.employment_status %}
+
+    <h2 class="h6 text-muted mt-4">Login details</h2>
+    {% include 'accounts/_field.html' with field=form.username %}
+    <p class="small"><a href="{% url 'accounts:change_password' %}">Change your password</a></p>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1">Save changes</button>
+        <a href="{% url 'accounts:profile' %}" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+</form>
+{% endblock %}
