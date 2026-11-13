@@ -22,10 +22,22 @@
               <small class="text-muted">{{ order.placed_at|timezone:"Asia/Singapore"|date:"j M Y, g:i a" }}{% if order.pickup_time %} · pickup {{ order.pickup_time|timezone:"Asia/Singapore"|date:"g:i a" }}{% endif %}</small>
               <span class="badge {% if order.status == 'cancelled' %}text-bg-secondary{% elif order.status == 'collected' %}text-bg-success{% else %}text-bg-warning{% endif %} ms-1">{{ order.get_status_display }}</span>
             </div>
+            <div class="d-flex gap-2">
+            {% if order.status == 'received' or order.status == 'preparing' or order.status == 'ready' %}
+              <a href="{% url 'order_tracking' order.pk %}" class="btn btn-outline-success">Track</a>
+            {% elif order.status == 'collected' %}
+              {% if order.review %}
+                <a href="{% url 'review_order' order.pk %}" class="btn btn-outline-secondary" title="Your review">
+                  <span class="text-warning">{{ order.review.stars }}</span></a>
+              {% else %}
+                <a href="{% url 'review_order' order.pk %}" class="btn btn-outline-warning">Leave a review</a>
+              {% endif %}
+            {% endif %}
             <form method="post" action="{% url 'reorder' order.pk %}" class="m-0">
               {% csrf_token %}
               <button type="submit" class="btn btn-primary">Order again</button>
             </form>
+            </div>
           </div>
 
           <ul class="list-unstyled mt-3 mb-2">

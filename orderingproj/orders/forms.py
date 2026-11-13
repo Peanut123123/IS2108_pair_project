@@ -27,3 +27,20 @@ class GuestPhoneForm(forms.Form):
         if not re.fullmatch(r'[89]\d{7}', digits):
             raise forms.ValidationError('Enter a Singapore mobile number with 8 digits, starting with 8 or 9.')
         return digits
+
+
+class ReviewForm(forms.Form):
+    """Rate a collected order from 1 to 5 stars, with an optional comment (SF-14)."""
+
+    rating = forms.TypedChoiceField(
+        choices=[(n, f'{n} star{"s" if n > 1 else ""}') for n in range(5, 0, -1)],
+        coerce=int,
+        widget=forms.RadioSelect,
+        error_messages={'required': 'Please choose a rating from 1 to 5 stars.'},
+    )
+    comment = forms.CharField(
+        required=False,
+        max_length=1000,
+        widget=forms.Textarea(attrs={'class': 'form-control', 'rows': 4,
+                                     'placeholder': 'Tell us what you liked or what we could do better (optional)'}),
+    )

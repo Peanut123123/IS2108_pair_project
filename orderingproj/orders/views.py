@@ -16,9 +16,9 @@ from django.views.decorators.http import require_POST
 from menu.models import Dish
 
 from . import ml
-from .forms import GuestPhoneForm
+from .forms import GuestPhoneForm, ReviewForm
 from .recommendations import recommend_for
-from .models import Order, OrderItem, OrderItemChoice
+from .models import Order, OrderItem, OrderItemChoice, Review
 
 MAX_QUANTITY = 20
 MAX_PORTIONS_PER_OPTION = 3    # e.g. at most 3 portions of chicken in one item
@@ -536,16 +536,88 @@ def payment(request):
     })
 
 
-def order_confirmation(request, order_id):
-    """Step 3: show the order number and estimated wait."""
-    order = get_object_or_404(Order, pk=order_id)
+def can_view_order(request, order):
+    """Only the browser that placed the order, or the logged-in customer who
+    owns it, may see its confirmation and tracking pages."""
     placed_here = order.pk in request.session.get('my_orders', [])
     own_order = (order.customer is not None
                  and request.user.is_authenticated
                  and order.customer.user_id == request.user.pk)
-    if not (placed_here or own_order):
+    return placed_here or own_order
+
+
+def order_confirmation(request, order_id):
+    """Step 3: show the order number and estimated wait."""
+    order = get_object_or_404(Order, pk=order_id)
+    if not can_view_order(request, order):
         return redirect('menu')
     return render(request, 'orders/confirmation.html', {'order': order})
+
+
+TRACKING_REFRESH_SECONDS = 30
+TRACKING_STEPS = [
+    ('received', 'Received'),
+    ('preparing', 'Being prepared'),
+    ('ready', 'Ready for pickup'),
+    ('collected', 'Collected'),
+]
+
+
+def order_tracking(request, order_id):
+    """SF-10: live order status. Staff move the order along in the order
+    queue (admin panel); this page reloads itself every 30 seconds to show
+    the latest status until the order is collected or cancelled."""
+    order = get_object_or_404(
+        Order.objects.prefetch_related(Prefetch('items', queryset=OrderItem.objects.prefetch_related('choices'))),
+        pk=order_id,
+    )
+    if not can_view_order(request, order):
+        return redirect('menu')
+
+    keys = [key for key, _ in TRACKING_STEPS]
+    current = keys.index(order.status) if order.status in keys else -1
+    steps = [{
+        'label': label,
+        'state': 'done' if i < current else 'current' if i == current else 'upcoming',
+    } for i, (key, label) in enumerate(TRACKING_STEPS)]
+
+    minutes_left = None
+    if order.status in ('received', 'preparing') and order.pickup_time:
+        minutes_left = max(0, math.ceil((order.pickup_time - timezone.now()).total_seconds() / 60))
+
+    return render(request, 'orders/order_tracking.html', {
+        'order': order,
+        'steps': steps,
+        'minutes_left': minutes_left,
+        'active': order.status in Order.CURRENT_STATUSES,
+        'refresh_seconds': TRACKING_REFRESH_SECONDS,
+        'checked_at': timezone.now(),
+    })
+
+
+
+def review_order(request, order_id):
+    """SF-14: rate a collected order from 1 to 5 stars and leave a comment.
+    Only available once the order has been collected, and only once per order."""
+    order = get_object_or_404(Order, pk=order_id)
+    if not can_view_order(request, order):
+        return redirect('menu')
+    if order.status != 'collected':
+        messages.info(request, 'You can review your order once you have collected it.')
+        return redirect('order_tracking', order_id=order.pk)
+
+    existing = Review.objects.filter(order=order).first()
+    if existing is None and request.method == 'POST':
+        form = ReviewForm(request.POST)
+        if form.is_valid():
+            Review.objects.create(order=order, rating=form.cleaned_data['rating'],
+                                  comment=form.cleaned_data['comment'].strip())
+            messages.success(request, 'Thank you for your review!')
+            return redirect('review_order', order_id=order.pk)
+    else:
+        form = ReviewForm()
+
+    return render(request, 'orders/review.html', {'order': order, 'review': existing, 'form': form})
 
 
 HISTORY_LIMIT = 10

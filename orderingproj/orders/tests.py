@@ -10,7 +10,7 @@ from accounts.models import Customer
 from . import ml, recommendations
 from menu.models import Dish, Option
 
-from .models import Order
+from .models import Order, Review
 
 
 class EditCartTests(TestCase):
@@ -795,3 +795,166 @@ class RecommendationTests(TestCase):
     def test_features_match_the_notebook(self):
         row = recommendations.build_features(30, 'full_time', ['student', 'full_time', 'retired'])
         self.assertEqual(row, {'age': 30, 'emp_student': 0, 'emp_full_time': 1, 'emp_retired': 0})
+
+
+class OrderTrackingTests(TestCase):
+    """SF-10: the tracking page follows the status staff set in the order queue."""
+
+    fixtures = ["menu"]
+
+    def setUp(self):
+        self.client.post(reverse('guest_start'), {'phone': '91234567'})
+        self.client.post(reverse('customise', args=[1]), {'Wrap': 'Flour', 'Protein': 'Chicken', 'Fillings': ['Beans', 'Cheese']})
+        self.client.post(reverse('update_quantity', args=[0]), {'action': 'increase'})
+        self.client.post(reverse('payment'))
+        self.order = Order.objects.get()
+        self.url = reverse('order_tracking', args=[self.order.pk])
+
+    def staff_client(self):
+        from django.contrib.auth.models import User
+        staff = User.objects.create_user('staff1', password='Staff#2026', is_staff=True)
+        client = self.client_class()
+        client.force_login(staff)
+        return client
+
+    def current_step(self, response):
+        return [s['label'] for s in response.context['steps'] if s['state'] == 'current']
+
+    def test_shows_order_number_estimate_and_items(self):
+        response = self.client.get(self.url)
+        self.assertContains(response, f'#{self.order.order_number}')
+        self.assertContains(response, 'Estimated ready at')
+        self.assertContains(response, '2 &times; Burrito')
+        self.assertContains(response, 'Fillings: Beans, Cheese')
+        self.assertEqual(self.current_step(response), ['Received'])
+
+    def test_page_refreshes_every_30_seconds_while_active(self):
+        self.assertContains(self.client.get(self.url), '<meta http-equiv="refresh" content="30">')
+
+    def test_staff_progress_in_the_queue_shows_on_the_tracking_page(self):
+        staff = self.staff_client()
+        advance = reverse('adminpanel:advance_order', args=[self.order.pk])
+        expected = ['Being prepared', 'Ready for pickup', 'Collected']
+        for label in expected:
+            staff.post(advance)
+            self.assertEqual(self.current_step(self.client.get(self.url)), [label])
+        response = self.client.get(self.url)
+        self.assertContains(response, 'Collected. Enjoy your meal!')
+        self.assertNotContains(response, 'http-equiv="refresh"')     # stops refreshing once collected
+
+    def test_ready_message_shows_order_number(self):
+        Order.objects.filter(pk=self.order.pk).update(status='ready')
+        response = self.client.get(self.url)
+        self.assertContains(response, 'Your order is ready! Show <strong>#001</strong> at the counter.')
+        steps = {s['label']: s['state'] for s in response.context['steps']}
+        self.assertEqual(steps, {'Received': 'done', 'Being prepared': 'done',
+                                 'Ready for pickup': 'current', 'Collected': 'upcoming'})
+
+    def test_cancelled_order(self):
+        Order.objects.filter(pk=self.order.pk).update(status='cancelled')
+        response = self.client.get(self.url)
+        self.assertContains(response, 'This order was cancelled.')
+        self.assertNotContains(response, 'http-equiv="refresh"')
+
+    def test_other_people_cannot_track_your_order(self):
+        other = self.client_class()
+        self.assertRedirects(other.get(self.url), reverse('menu'))
+
+    def test_confirmation_page_links_to_tracking(self):
+        self.assertContains(self.client.get(reverse('order_confirmation', args=[self.order.pk])), self.url)
+
+    def test_my_orders_shows_track_button_for_current_orders_only(self):
+        self.client.post(reverse('accounts:register'), {
+            'nickname': 'Jia', 'age': 21, 'employment_status': 'student', 'username': 'jia',
+            'password1': 'Burrito-Lover-26', 'password2': 'Burrito-Lover-26'})
+        self.client.post(reverse('customise', args=[2]), {'Bread': 'Pita', 'Meat': 'Chicken'})
+        self.client.post(reverse('payment'))
+        mine = Order.objects.latest('pk')
+        track_url = reverse('order_tracking', args=[mine.pk])
+        self.assertContains(self.client.get(reverse('order_history')), track_url)
+        Order.objects.filter(pk=mine.pk).update(status='collected')
+        self.assertNotContains(self.client.get(reverse('order_history')), track_url)
+        self.assertEqual(self.client.get(track_url).status_code, 200)    # still viewable by its owner
+
+
+class ReviewTests(TestCase):
+    """SF-14: rate a collected order 1-5 stars with a comment, once per order."""
+
+    fixtures = ["menu"]
+
+    def setUp(self):
+        self.client.post(reverse('guest_start'), {'phone': '91234567'})
+        self.client.post(reverse('customise', args=[2]), {'Bread': 'Pita', 'Meat': 'Chicken'})
+        self.client.post(reverse('payment'))
+        self.order = Order.objects.get()
+        self.url = reverse('review_order', args=[self.order.pk])
+
+    def collect(self):
+        Order.objects.filter(pk=self.order.pk).update(status='collected')
+
+    def test_not_available_before_the_order_is_collected(self):
+        for status in ('received', 'preparing', 'ready'):
+            Order.objects.filter(pk=self.order.pk).update(status=status)
+            self.assertRedirects(self.client.get(self.url), reverse('order_tracking', args=[self.order.pk]))
+        self.client.post(self.url, {'rating': 5})
+        self.assertEqual(Review.objects.count(), 0)
+
+    def test_tracking_page_offers_review_once_collected(self):
+        tracking = reverse('order_tracking', args=[self.order.pk])
+        self.assertNotContains(self.client.get(tracking), 'Rate your order')
+        self.collect()
+        self.assertContains(self.client.get(tracking), 'Rate your order')
+
+    def test_submit_rating_and_comment(self):
+        self.collect()
+        page = self.client.get(self.url)
+        self.assertContains(page, 'How was your order?')
+        self.assertContains(page, 'id="star-5"')
+        response = self.client.post(self.url, {'rating': 4, 'comment': '  Tasty, a bit slow.  '})
+        self.assertRedirects(response, self.url, fetch_redirect_response=False)
+        review = Review.objects.get(order=self.order)
+        self.assertEqual((review.rating, review.comment, review.is_visible), (4, 'Tasty, a bit slow.', True))
+        page = self.client.get(self.url)
+        self.assertContains(page, 'Thank you for your review!')
+        self.assertContains(page, '\u2605\u2605\u2605\u2605\u2606')
+        self.assertContains(page, 'Tasty, a bit slow.')
+
+    def test_comment_is_optional(self):
+        self.collect()
+        self.client.post(self.url, {'rating': 5})
+        self.assertEqual(Review.objects.get().comment, '')
+
+    def test_rating_is_required_and_must_be_1_to_5(self):
+        self.collect()
+        self.assertContains(self.client.post(self.url, {'comment': 'Nice'}), 'Please choose a rating from 1 to 5 stars.')
+        for bad in (0, 6, 'abc'):
+            self.assertEqual(self.client.post(self.url, {'rating': bad}).status_code, 200)
+        self.assertEqual(Review.objects.count(), 0)
+
+    def test_only_one_review_per_order(self):
+        self.collect()
+        self.client.post(self.url, {'rating': 2, 'comment': 'Cold'})
+        self.client.post(self.url, {'rating': 5, 'comment': 'Changed my mind'})
+        self.assertEqual(Review.objects.count(), 1)
+        self.assertEqual(Review.objects.get().rating, 2)
+
+    def test_other_people_cannot_review_your_order(self):
+        self.collect()
+        other = self.client_class()
+        self.assertRedirects(other.post(self.url, {'rating': 1}), reverse('menu'))
+        self.assertEqual(Review.objects.count(), 0)
+
+    def test_my_orders_shows_review_button_then_stars(self):
+        self.client.post(reverse('accounts:register'), {
+            'nickname': 'Jia', 'age': 21, 'employment_status': 'student', 'username': 'jia',
+            'password1': 'Burrito-Lover-26', 'password2': 'Burrito-Lover-26'})
+        self.client.post(reverse('customise', args=[2]), {'Bread': 'Pita', 'Meat': 'Chicken'})
+        self.client.post(reverse('payment'))
+        mine = Order.objects.latest('pk')
+        Order.objects.filter(pk=mine.pk).update(status='collected')
+        history = self.client.get(reverse('order_history'))
+        self.assertContains(history, 'Leave a review')
+        self.client.post(reverse('review_order', args=[mine.pk]), {'rating': 3})
+        history = self.client.get(reverse('order_history'))
+        self.assertNotContains(history, 'Leave a review')
+        self.assertContains(history, '\u2605\u2605\u2605\u2606\u2606')
