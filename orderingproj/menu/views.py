@@ -4,39 +4,39 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView, DetailView
 
-from adminpanel.views import staff_required
+from adminpanel.views import manager_required
 
 from .forms import DishForm, OptionGroupForm, OptionForm
 from .models import Dish, OptionGroup, Option
 
 # Create your views here.
-@method_decorator(staff_required, name="dispatch")
+@method_decorator(manager_required, name="dispatch")
 class DishListView(ListView):
     model = Dish
     context_object_name = "dishes"
 
 
-@method_decorator(staff_required, name="dispatch")
+@method_decorator(manager_required, name="dispatch")
 class DishCreateView(CreateView):
     model = Dish
     form_class = DishForm
     success_url = reverse_lazy("menu:dish_list")
 
 
-@method_decorator(staff_required, name="dispatch")
+@method_decorator(manager_required, name="dispatch")
 class DishUpdateView(UpdateView):
     model = Dish
     form_class = DishForm
     success_url = reverse_lazy("menu:dish_list")
 
 
-@method_decorator(staff_required, name="dispatch")
+@method_decorator(manager_required, name="dispatch")
 class DishDeleteView(DeleteView):
     model = Dish
     success_url = reverse_lazy("menu:dish_list")
 
 
-@staff_required
+@manager_required
 @require_POST
 def toggle_dish(request, pk):
     dish = get_object_or_404(Dish, pk=pk)
@@ -44,7 +44,7 @@ def toggle_dish(request, pk):
     dish.save(update_fields=["is_available"])
     return redirect("menu:dish_list")
 
-@method_decorator(staff_required, name="dispatch")
+@method_decorator(manager_required, name="dispatch")
 class DishOptionsView(DetailView):
     model = Dish
     template_name = "menu/dish_options.html"
@@ -55,7 +55,7 @@ class DishOptionsView(DetailView):
         return Dish.objects.prefetch_related("option_groups__options")
 
 
-@method_decorator(staff_required, name="dispatch")
+@method_decorator(manager_required, name="dispatch")
 class GroupCreateView(CreateView):
     model = OptionGroup
     form_class = OptionGroupForm
@@ -83,7 +83,7 @@ class GroupCreateView(CreateView):
         return ctx
 
 
-@method_decorator(staff_required, name="dispatch")
+@method_decorator(manager_required, name="dispatch")
 class GroupUpdateView(UpdateView):
     model = OptionGroup
     form_class = OptionGroupForm
@@ -98,7 +98,7 @@ class GroupUpdateView(UpdateView):
         return reverse("menu:dish_options", args=[self.object.dish_id])
 
 
-@method_decorator(staff_required, name="dispatch")
+@method_decorator(manager_required, name="dispatch")
 class GroupDeleteView(DeleteView):
     model = OptionGroup
     template_name = "menu/group_confirm_delete.html"
@@ -107,7 +107,7 @@ class GroupDeleteView(DeleteView):
         return reverse("menu:dish_options", args=[self.object.dish_id])
 
 
-@method_decorator(staff_required, name="dispatch")
+@method_decorator(manager_required, name="dispatch")
 class OptionCreateView(CreateView):
     model = Option
     form_class = OptionForm
@@ -136,7 +136,7 @@ class OptionCreateView(CreateView):
         return ctx
 
 
-@method_decorator(staff_required, name="dispatch")
+@method_decorator(manager_required, name="dispatch")
 class OptionUpdateView(UpdateView):
     model = Option
     form_class = OptionForm
@@ -152,7 +152,7 @@ class OptionUpdateView(UpdateView):
         return reverse("menu:dish_options", args=[self.object.group.dish_id])
 
 
-@method_decorator(staff_required, name="dispatch")
+@method_decorator(manager_required, name="dispatch")
 class OptionDeleteView(DeleteView):
     model = Option
     template_name = "menu/option_confirm_delete.html"
@@ -161,7 +161,7 @@ class OptionDeleteView(DeleteView):
         return reverse("menu:dish_options", args=[self.object.group.dish_id])
 
 
-@staff_required
+@manager_required
 @require_POST
 def toggle_option(request, pk):
     option = get_object_or_404(Option, pk=pk)

@@ -5,7 +5,7 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, ListView, UpdateView
 
-from adminpanel.views import staff_required
+from adminpanel.views import manager_required
 from menu.models import Dish, Option
 
 from .forms import DishUseForm, IngredientForm, OptionUseForm, RestockForm
@@ -13,7 +13,7 @@ from .models import DishIngredient, Ingredient, OptionIngredient
 from .services import restock
 
 
-@method_decorator(staff_required, name='dispatch')
+@method_decorator(manager_required, name='dispatch')
 class IngredientListView(ListView):
     model = Ingredient
     context_object_name = 'ingredients'
@@ -24,21 +24,21 @@ class IngredientListView(ListView):
         return context
 
 
-@method_decorator(staff_required, name='dispatch')
+@method_decorator(manager_required, name='dispatch')
 class IngredientCreateView(CreateView):
     model = Ingredient
     form_class = IngredientForm
     success_url = reverse_lazy('inventory:ingredient_list')
 
 
-@method_decorator(staff_required, name='dispatch')
+@method_decorator(manager_required, name='dispatch')
 class IngredientUpdateView(UpdateView):
     model = Ingredient
     form_class = IngredientForm
     success_url = reverse_lazy('inventory:ingredient_list')
 
 
-@staff_required
+@manager_required
 def ingredient_restock(request, pk):
     ingredient = get_object_or_404(Ingredient, pk=pk)
     form = RestockForm(request.POST or None)
@@ -52,7 +52,7 @@ def ingredient_restock(request, pk):
     })
 
 
-@staff_required
+@manager_required
 def dish_recipe(request, dish_pk):
     dish = get_object_or_404(
         Dish.objects.prefetch_related(
@@ -64,7 +64,7 @@ def dish_recipe(request, dish_pk):
     return render(request, 'inventory/dish_recipe.html', {'dish': dish})
 
 
-@method_decorator(staff_required, name='dispatch')
+@method_decorator(manager_required, name='dispatch')
 class DishUseCreateView(CreateView):
     form_class = DishUseForm
     template_name = 'inventory/use_form.html'
@@ -92,7 +92,7 @@ class DishUseCreateView(CreateView):
         return reverse('inventory:dish_recipe', args=[self.dish.pk])
 
 
-@method_decorator(staff_required, name='dispatch')
+@method_decorator(manager_required, name='dispatch')
 class OptionUseCreateView(CreateView):
     form_class = OptionUseForm
     template_name = 'inventory/use_form.html'
@@ -125,7 +125,7 @@ class OptionUseCreateView(CreateView):
 USE_MODELS = {'dish': DishIngredient, 'option': OptionIngredient}
 
 
-@staff_required
+@manager_required
 @require_POST
 def remove_use(request, kind, pk):
     model = USE_MODELS.get(kind)

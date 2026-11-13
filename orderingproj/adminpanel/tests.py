@@ -591,3 +591,122 @@ class SalesReportTests(TestCase):
         self.assertContains(r, "on or before")
         r = self.get("2024-01-01", "2026-01-01")
         self.assertIsNone(r.context["report"])
+
+
+class StaffRolesTests(TestCase):
+    """AD-12: manager and kitchen roles."""
+
+    def setUp(self):
+        from django.contrib.auth.models import Group
+        User = get_user_model()
+        self.kitchen_group, _ = Group.objects.get_or_create(name="Kitchen")
+        self.manager = User.objects.create_user("mgr", password="Staff#2026", is_staff=True)
+        self.kitchen = User.objects.create_user("cook", password="Staff#2026", is_staff=True)
+        self.kitchen.groups.add(self.kitchen_group)
+        self.customer = User.objects.create_user("cust_m", password="Cust#2026")
+
+    def test_kitchen_can_use_queue_but_not_manager_pages(self):
+        self.client.force_login(self.kitchen)
+        self.assertEqual(self.client.get(reverse("adminpanel:dashboard")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("adminpanel:queue")).status_code, 200)
+        for name in ("order_list", "customer_list", "sales_report", "review_list",
+                     "support_list", "opening_hours", "staff_list", "prediction_accuracy"):
+            r = self.client.get(reverse(f"adminpanel:{name}"))
+            self.assertEqual(r.status_code, 403, name)
+        self.assertEqual(self.client.get(reverse("menu:dish_list")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("inventory:ingredient_list")).status_code, 403)
+
+    def test_kitchen_can_advance_an_order(self):
+        order = Order.objects.create(total="5.00", estimated_wait_minutes=5)
+        self.client.force_login(self.kitchen)
+        self.client.post(reverse("adminpanel:advance_order", args=[order.pk]))
+        order.refresh_from_db()
+        self.assertEqual(order.status, "preparing")
+
+    def test_manager_can_use_manager_pages(self):
+        self.client.force_login(self.manager)
+        for name in ("order_list", "customer_list", "sales_report", "staff_list"):
+            self.assertEqual(self.client.get(reverse(f"adminpanel:{name}")).status_code, 200, name)
+        self.assertEqual(self.client.get(reverse("menu:dish_list")).status_code, 200)
+
+    def test_staff_without_a_group_count_as_manager(self):
+        from adminpanel import roles
+        self.assertTrue(roles.is_manager(self.manager))
+        self.assertFalse(roles.is_manager(self.kitchen))
+
+    def test_customer_and_anonymous_are_still_refused(self):
+        self.assertEqual(self.client.get(reverse("adminpanel:staff_list")).status_code, 302)
+        self.client.force_login(self.customer)
+        self.assertEqual(self.client.get(reverse("adminpanel:staff_list")).status_code, 302)
+
+    def test_dashboard_hides_manager_links_from_kitchen(self):
+        self.client.force_login(self.kitchen)
+        r = self.client.get(reverse("adminpanel:dashboard"))
+        self.assertContains(r, "Order queue")
+        self.assertNotContains(r, "Sales reports")
+
+    def test_manager_can_create_staff_with_role(self):
+        User = get_user_model()
+        self.client.force_login(self.manager)
+        r = self.client.post(reverse("adminpanel:staff_create"),
+                             {"username": "newcook", "password": "Kitchen#2026!", "role": "kitchen"})
+        self.assertRedirects(r, reverse("adminpanel:staff_list"))
+        new = User.objects.get(username="newcook")
+        self.assertTrue(new.is_staff)
+        self.assertTrue(new.groups.filter(name="Kitchen").exists())
+
+    def test_create_rejects_duplicate_username_and_weak_password(self):
+        User = get_user_model()
+        self.client.force_login(self.manager)
+        r = self.client.post(reverse("adminpanel:staff_create"),
+                             {"username": "COOK", "password": "Kitchen#2026!", "role": "kitchen"})
+        self.assertEqual(r.status_code, 200)
+        r = self.client.post(reverse("adminpanel:staff_create"),
+                             {"username": "other", "password": "123", "role": "manager"})
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(User.objects.filter(username="other").exists())
+
+    def test_manager_can_change_role(self):
+        self.client.force_login(self.manager)
+        self.client.post(reverse("adminpanel:staff_set_role", args=[self.kitchen.pk]), {"role": "manager"})
+        self.assertFalse(self.kitchen.groups.filter(name="Kitchen").exists())
+        self.client.post(reverse("adminpanel:staff_set_role", args=[self.kitchen.pk]), {"role": "kitchen"})
+        self.assertTrue(self.kitchen.groups.filter(name="Kitchen").exists())
+
+    def test_cannot_change_own_role(self):
+        self.client.force_login(self.manager)
+        self.client.post(reverse("adminpanel:staff_set_role", args=[self.manager.pk]), {"role": "kitchen"})
+        self.assertFalse(self.manager.groups.filter(name="Kitchen").exists())
+
+    def test_cannot_demote_the_last_manager(self):
+        User = get_user_model()
+        other = User.objects.create_user("mgr2", password="Staff#2026", is_staff=True)
+        self.client.force_login(other)
+        # 'mgr' and 'mgr2' are managers; demote mgr, then try to demote mgr2's only peer.
+        self.client.post(reverse("adminpanel:staff_set_role", args=[self.manager.pk]), {"role": "kitchen"})
+        self.assertTrue(self.manager.groups.filter(name="Kitchen").exists())
+        # other is now the last manager; a second manager-level user is needed to demote them,
+        # so check the guard directly through the helper.
+        from adminpanel.views import _would_remove_last_manager
+        self.assertTrue(_would_remove_last_manager(other))
+
+    def test_manager_can_deactivate_and_reactivate_staff(self):
+        self.client.force_login(self.manager)
+        url = reverse("adminpanel:staff_toggle_active", args=[self.kitchen.pk])
+        self.client.post(url)
+        self.kitchen.refresh_from_db()
+        self.assertFalse(self.kitchen.is_active)
+        self.client.post(url)
+        self.kitchen.refresh_from_db()
+        self.assertTrue(self.kitchen.is_active)
+
+    def test_cannot_deactivate_self(self):
+        self.client.force_login(self.manager)
+        self.client.post(reverse("adminpanel:staff_toggle_active", args=[self.manager.pk]))
+        self.manager.refresh_from_db()
+        self.assertTrue(self.manager.is_active)
+
+    def test_role_changes_reject_get(self):
+        self.client.force_login(self.manager)
+        r = self.client.get(reverse("adminpanel:staff_set_role", args=[self.kitchen.pk]))
+        self.assertEqual(r.status_code, 405)

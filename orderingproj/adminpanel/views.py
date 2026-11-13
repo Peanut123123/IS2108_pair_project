@@ -9,7 +9,7 @@ from django.views.decorators.http import require_POST
 from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import reverse_lazy
 from django.contrib import messages
-from .forms import StaffLoginForm, OpeningHoursFormSet, SupportReplyForm, DateRangeForm
+from .forms import StaffLoginForm, OpeningHoursFormSet, SupportReplyForm, DateRangeForm, StaffCreateForm
 from .models import OpeningHours, WEEKDAYS
 from orders.models import Order, OrderItem, Review, SupportRequest
 from django.db import transaction
@@ -17,12 +17,26 @@ from django.db.models import Count, DecimalField, ExpressionWrapper, F, Q, Sum
 from django.db.models.functions import TruncDate
 from inventory.services import restore_stock
 from accounts.models import Customer
+from functools import wraps
+from django.contrib.auth import get_user_model
+from django.core.exceptions import PermissionDenied
+from . import roles
 
 # Create your views here.
 staff_required = user_passes_test(
     lambda u: u.is_staff,
     login_url='adminpanel:login',
 )
+
+def manager_required(view):
+    """Staff only, and not a kitchen-only account (AD-12). Kitchen staff get a 403."""
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        if not roles.is_manager(request.user):
+            raise PermissionDenied
+        return view(request, *args, **kwargs)
+    return staff_required(wrapper)
+
 
 class StaffLoginView(LoginView):
     template_name = 'adminpanel/login.html'
@@ -35,7 +49,11 @@ class StaffLogoutView(LogoutView):
 @staff_required
 def dashboard(request):
     pending_support = SupportRequest.objects.filter(status=SupportRequest.PENDING).count()
-    return render(request, 'adminpanel/dashboard.html', {"pending_support": pending_support})
+    return render(request, 'adminpanel/dashboard.html', {
+        "pending_support": pending_support,
+        "is_manager": roles.is_manager(request.user),
+        "role_label": roles.role_label(request.user),
+    })
     return render(request, 'adminpanel/dashboard.html')
 
 NEXT_STATUS = {
@@ -82,7 +100,7 @@ def advance_order(request, pk):
         order.save(update_fields=["status"])
     return redirect("adminpanel:queue")
 
-@staff_required
+@manager_required
 def customer_list(request):
     q = request.GET.get("q", "").strip()
     customers = Customer.objects.select_related("user").annotate(order_count=Count("orders"))
@@ -94,13 +112,13 @@ def customer_list(request):
     return render(request, "adminpanel/customer_list.html", {"customers": customers, "q": q})
 
 
-@staff_required
+@manager_required
 def customer_detail(request, pk):
     customer = get_object_or_404(Customer.objects.select_related("user"), pk=pk)
     orders = customer.orders.order_by("-placed_at")
     return render(request, "adminpanel/customer_detail.html", {"customer": customer, "orders": orders})
 
-@staff_required
+@manager_required
 @require_POST
 def customer_toggle_active(request, pk):
     customer = get_object_or_404(Customer.objects.select_related("user"), pk=pk)
@@ -109,7 +127,7 @@ def customer_toggle_active(request, pk):
     return redirect("adminpanel:customer_detail", pk=customer.pk)
 
 
-@staff_required
+@manager_required
 def opening_hours(request):
     # Make sure all seven weekdays have a row, so the form always shows a full week.
     for weekday, _ in WEEKDAYS:
@@ -125,13 +143,13 @@ def opening_hours(request):
         formset = OpeningHoursFormSet(queryset=queryset)
     return render(request, "adminpanel/opening_hours.html", {"formset": formset})
 
-@staff_required
+@manager_required
 def review_list(request):
     reviews = Review.objects.select_related("order")
     return render(request, "adminpanel/review_list.html", {"reviews": reviews})
 
 
-@staff_required
+@manager_required
 @require_POST
 def review_toggle_visible(request, pk):
     review = get_object_or_404(Review, pk=pk)
@@ -140,7 +158,7 @@ def review_toggle_visible(request, pk):
     return redirect("adminpanel:review_list")
 
 
-@staff_required
+@manager_required
 def support_list(request):
     status = request.GET.get("status", "pending")
     support_requests = SupportRequest.objects.select_related("order", "item")
@@ -152,7 +170,7 @@ def support_list(request):
                   {"support_requests": support_requests, "status": status})
 
 
-@staff_required
+@manager_required
 def support_detail(request, pk):
     sr = get_object_or_404(SupportRequest.objects.select_related("order", "item"), pk=pk)
     if sr.status == SupportRequest.RESOLVED:
@@ -168,7 +186,7 @@ def support_detail(request, pk):
     return render(request, "adminpanel/support_detail.html", {"sr": sr, "form": form})
 
 
-@staff_required
+@manager_required
 def order_list(request):
     status = request.GET.get("status", "all")
     orders = Order.objects.select_related("customer").order_by("-placed_at")
@@ -180,7 +198,7 @@ def order_list(request):
                   {"orders": orders, "status": status, "status_choices": Order.STATUS_CHOICES})
 
 
-@staff_required
+@manager_required
 def order_detail(request, pk):
     order = get_object_or_404(
         Order.objects.select_related("customer").prefetch_related("items__choices", "support_requests"),
@@ -193,7 +211,7 @@ def order_detail(request, pk):
     })
 
 
-@staff_required
+@manager_required
 @require_POST
 def order_cancel(request, pk):
     """AD-07: staff cancel an order that is still in the queue and refund it (simulated)."""
@@ -213,7 +231,7 @@ def order_cancel(request, pk):
     return redirect("adminpanel:order_detail", pk=order.pk)
 
 
-@staff_required
+@manager_required
 @require_POST
 def order_refund(request, pk):
     """AD-07: refund an order that was already collected (simulated). Status stays 'collected'."""
@@ -226,7 +244,7 @@ def order_refund(request, pk):
         messages.error(request, "Only a collected, paid order can be refunded.")
     return redirect("adminpanel:order_detail", pk=order.pk)
 
-@staff_required
+@manager_required
 def prediction_accuracy(request):
     """AD-11: compare M3's estimated wait with how long orders really took (ASAP orders only)."""
     orders = Order.objects.filter(actual_ready_at__isnull=False, pickup_asap=True).order_by("-placed_at")
@@ -249,7 +267,7 @@ def prediction_accuracy(request):
         }
     return render(request, "adminpanel/prediction_accuracy.html", {"rows": rows, "summary": summary})
 
-@staff_required
+@manager_required
 def sales_report(request):
     """AD-09: revenue, orders by day and top dishes for a date range (cancelled and refunded orders excluded)."""
     today = timezone.localdate()
@@ -297,3 +315,64 @@ def sales_report(request):
         report = {"count": count, "revenue": revenue, "average": average,
                   "days": days, "top_dishes": top_dishes}
     return render(request, "adminpanel/sales_report.html", {"form": form, "report": report})
+
+
+def _would_remove_last_manager(user):
+    """True if this account is the only active manager left."""
+    return roles.is_manager(user) and not roles.active_managers().exclude(pk=user.pk).exists()
+
+
+@manager_required
+def staff_list(request):
+    User = get_user_model()
+    rows = [
+        {"user": u, "role": roles.role_of(u), "role_label": roles.role_label(u)}
+        for u in User.objects.filter(is_staff=True).order_by("username")
+    ]
+    return render(request, "adminpanel/staff_list.html",
+                  {"rows": rows, "role_choices": roles.ROLE_CHOICES})
+
+
+@manager_required
+def staff_create(request):
+    form = StaffCreateForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        User = get_user_model()
+        user = User.objects.create_user(
+            form.cleaned_data["username"], password=form.cleaned_data["password"], is_staff=True)
+        roles.set_role(user, form.cleaned_data["role"])
+        messages.success(request, f"Staff account {user.username} created.")
+        return redirect("adminpanel:staff_list")
+    return render(request, "adminpanel/staff_create.html", {"form": form})
+
+
+@manager_required
+@require_POST
+def staff_set_role(request, pk):
+    user = get_object_or_404(get_user_model(), pk=pk, is_staff=True)
+    role = request.POST.get("role")
+    if role not in dict(roles.ROLE_CHOICES):
+        messages.error(request, "Unknown role.")
+    elif user == request.user:
+        messages.error(request, "You can't change your own role.")
+    elif role == roles.KITCHEN and _would_remove_last_manager(user):
+        messages.error(request, "There must be at least one active manager.")
+    else:
+        roles.set_role(user, role)
+        messages.success(request, f"{user.username} is now {dict(roles.ROLE_CHOICES)[role]}.")
+    return redirect("adminpanel:staff_list")
+
+
+@manager_required
+@require_POST
+def staff_toggle_active(request, pk):
+    user = get_object_or_404(get_user_model(), pk=pk, is_staff=True)
+    if user == request.user:
+        messages.error(request, "You can't deactivate your own account.")
+    elif user.is_active and _would_remove_last_manager(user):
+        messages.error(request, "There must be at least one active manager.")
+    else:
+        user.is_active = not user.is_active
+        user.save(update_fields=["is_active"])
+        messages.success(request, f"{user.username} is now {'active' if user.is_active else 'deactivated'}.")
+    return redirect("adminpanel:staff_list")
