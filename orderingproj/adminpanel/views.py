@@ -1,3 +1,5 @@
+from django.utils import timezone
+
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import user_passes_test
 from django.views.decorators.http import require_POST
@@ -5,6 +7,8 @@ from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import reverse_lazy
 from .forms import StaffLoginForm
 from orders.models import Order
+from django.db.models import Count, Q
+from accounts.models import Customer
 
 # Create your views here.
 staff_required = user_passes_test(
@@ -33,7 +37,7 @@ NEXT_STATUS = {
 NEXT_LABEL = {
     "received": "Start preparing",
     "preparing": "Mark ready",
-    "ready": "Mark completed",
+    "ready": "Mark collected",
 }
 
 @staff_required
@@ -42,9 +46,21 @@ def order_queue(request):
         Order.objects.filter(status__in=Order.CURRENT_STATUSES)
         .prefetch_related("items__choices")
     )
+    now = timezone.now()
+    now_orders = []
+    upcoming_orders = []
     for order in orders:
         order.next_label = NEXT_LABEL.get(order.status)
-    return render(request, "adminpanel/queue.html", {"orders": orders})
+        order.is_late = (
+                order.pickup_time is not None
+                and order.pickup_time < now
+                and order.status != "ready"
+        )
+        if order.kitchen_start_at is not None and order.kitchen_start_at > now:
+            upcoming_orders.append(order)
+        else:
+            now_orders.append(order)
+    return render(request, "adminpanel/queue.html", {"now_orders": now_orders, "upcoming_orders": upcoming_orders})
 
 @staff_required
 @require_POST
@@ -55,3 +71,29 @@ def advance_order(request, pk):
         order.status = next_status
         order.save(update_fields=["status"])
     return redirect("adminpanel:queue")
+
+@staff_required
+def customer_list(request):
+    q = request.GET.get("q", "").strip()
+    customers = Customer.objects.select_related("user").annotate(order_count=Count("orders"))
+    if q:
+        customers = customers.filter(
+            Q(nickname__icontains=q) | Q(user__username__icontains=q)
+        )
+    customers = customers.order_by("-created_at")
+    return render(request, "adminpanel/customer_list.html", {"customers": customers, "q": q})
+
+
+@staff_required
+def customer_detail(request, pk):
+    customer = get_object_or_404(Customer.objects.select_related("user"), pk=pk)
+    orders = customer.orders.order_by("-placed_at")
+    return render(request, "adminpanel/customer_detail.html", {"customer": customer, "orders": orders})
+
+@staff_required
+@require_POST
+def customer_toggle_active(request, pk):
+    customer = get_object_or_404(Customer.objects.select_related("user"), pk=pk)
+    customer.user.is_active = not customer.user.is_active
+    customer.user.save(update_fields=["is_active"])
+    return redirect("adminpanel:customer_detail", pk=customer.pk)

@@ -7,29 +7,19 @@
 <body>
   <p><a href="{% url 'adminpanel:dashboard' %}">&larr; Dashboard</a></p>
   <h1>Order queue</h1>
-  {% for order in orders %}
-    <h2>#{{ order.order_number }}: {{ order.get_status_display }}</h2>
-    <p>
-      {% if order.customer %}{{ order.customer.nickname }}{% else %}Guest {{ order.guest_contact }}{% endif %}
-      | Placed {{ order.placed_at|time:"H:i" }}
-    </p>
-    <ul>
-      {% for item in order.items.all %}
-        <li>
-          {{ item.quantity }} x {{ item.dish_name }}
-          {% for c in item.choices.all %}
-            <br>&nbsp;&nbsp;{{ c.group_name }}: {{ c.option_name }}
-          {% endfor %}
-        </li>
-      {% endfor %}
-    </ul>
-    <form method="post" action="{% url 'adminpanel:advance_order' order.pk %}">
-      {% csrf_token %}
-      <button type="submit">{{ order.next_label }}</button>
-    </form>
-    <hr>
+
+  <h2>Now</h2>
+  {% for order in now_orders %}
+    {% include "adminpanel/_order_card.html" %}
   {% empty %}
-    <p>No orders in the queue.</p>
+    <p>Nothing to cook right now.</p>
+  {% endfor %}
+
+  <h2>Upcoming</h2>
+  {% for order in upcoming_orders %}
+    {% include "adminpanel/_order_card.html" %}
+  {% empty %}
+    <p>No upcoming orders.</p>
   {% endfor %}
 </body>
 </html>
