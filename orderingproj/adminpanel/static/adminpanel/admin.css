@@ -45,6 +45,9 @@ body {
 }
 
 .side-foot { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--rule); }
+.to-main { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 4px; padding: 0 6px; font-size: 14px; font-weight: 600; color: var(--ink-3); text-decoration: none; }
+.to-main svg { flex: none; }
+.to-main:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .who { margin: 0 0 10px; padding: 0 6px; font-weight: 700; }
 .who span { display: block; font-size: 13px; font-weight: 500; color: var(--ink-3); }
 
