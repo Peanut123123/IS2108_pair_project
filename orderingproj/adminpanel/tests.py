@@ -800,3 +800,16 @@ class ResetDataTests(TestCase):
         self.client.logout()
         self.client.login(username="cook", password="Cook#2026")
         self.assertNotContains(self.client.get(reverse("adminpanel:dashboard")), "Reset orders and stock")
+
+
+
+class MainMenuLinkTests(TestCase):
+    """Every admin page links back to the main menu."""
+
+    def test_admin_pages_link_to_the_main_menu(self):
+        User = get_user_model()
+        User.objects.create_user("linker", password="Link#2026", is_staff=True)
+        self.client.login(username="linker", password="Link#2026")
+        for name in ("adminpanel:dashboard", "adminpanel:queue", "adminpanel:order_list"):
+            page = self.client.get(reverse(name))
+            self.assertContains(page, f'href="{reverse("main_menu")}"')
