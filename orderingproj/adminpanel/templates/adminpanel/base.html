@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Staff{% endblock %} - stuff'd staff</title>
+  <title>{% block title %}Staff{% endblock %} - tuff'd staff</title>
   <link rel="stylesheet" href="{% static 'storefront/brand.css' %}">
   <link rel="stylesheet" href="{% static 'adminpanel/admin.css' %}?v=6">
   {% block head %}{% endblock %}
@@ -13,7 +13,7 @@
   <nav class="side" aria-label="Staff panel">
     <a class="brand" href="{% url 'adminpanel:dashboard' %}">
       <svg class="logo-mark" width="38" height="38" viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle cx="22" cy="22" r="18.5"/><circle cx="22" cy="22" r="11.5"/><circle cx="22" cy="22" r="5"/></svg>
-      <span><span class="wordmark">stuff'd</span><span class="brand-sub">Staff panel</span></span>
+      <span><span class="wordmark">tuff'd</span><span class="brand-sub">Staff panel</span></span>
     </a>
     {% with url_name=request.resolver_match.url_name ns=request.resolver_match.namespace %}
     <div class="nav">

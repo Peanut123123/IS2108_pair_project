@@ -24,6 +24,23 @@ class StaffAccessTests(TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertNotIn("_auth_user_id", self.client.session)
 
+    def test_deactivated_staff_is_told_so(self):
+        self.staff.is_active = False
+        self.staff.save()
+        r = self.client.post(reverse("adminpanel:login"), {"username": "staff1", "password": "Staff#2026"})
+        self.assertContains(r, "This account has been deactivated")
+        r = self.client.post(reverse("adminpanel:login"), {"username": "staff1", "password": "wrong"})
+        self.assertNotContains(r, "deactivated")
+
+    def test_review_page_has_no_hide_button(self):
+        from orders.models import Review
+        self.client.force_login(self.staff)
+        order = Order.objects.create(total="9.00", estimated_wait_minutes=10, status="collected")
+        Review.objects.create(order=order, rating=4, comment="Nice")
+        r = self.client.get(reverse("adminpanel:review_list"))
+        self.assertContains(r, "Nice")
+        self.assertNotContains(r, "Hide")
+
     def test_customer_blocked_from_dashboard(self):
         self.client.force_login(self.customer)
         r = self.client.get(reverse("adminpanel:dashboard"))
@@ -336,21 +353,6 @@ class ReviewSupportAdminTests(TestCase):
                            ("support_detail", [self.sr.pk])]:
             r = self.client.get(reverse(f"adminpanel:{name}", args=args))
             self.assertEqual(r.status_code, 302, name)
-
-    def test_review_can_be_hidden_and_shown_again(self):
-        self.client.force_login(self.staff)
-        url = reverse("adminpanel:review_toggle_visible", args=[self.review.pk])
-        self.client.post(url)
-        self.review.refresh_from_db()
-        self.assertFalse(self.review.is_visible)
-        self.client.post(url)
-        self.review.refresh_from_db()
-        self.assertTrue(self.review.is_visible)
-
-    def test_toggle_rejects_get(self):
-        self.client.force_login(self.staff)
-        r = self.client.get(reverse("adminpanel:review_toggle_visible", args=[self.review.pk]))
-        self.assertEqual(r.status_code, 405)
 
     def test_support_list_defaults_to_pending(self):
         self.client.force_login(self.staff)

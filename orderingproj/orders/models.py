@@ -122,14 +122,12 @@ class OrderItemChoice(models.Model):
 
 
 class Review(models.Model):
-    """A customer's rating of a collected order (SF-14). One review per order.
-    Staff can hide inappropriate reviews by setting is_visible to False (AD-10)."""
+    """A customer's rating of a collected order (SF-14). One review per order."""
 
     order = models.OneToOneField(Order, on_delete=models.CASCADE, related_name='review')
     rating = models.PositiveSmallIntegerField(validators=[MinValueValidator(1), MaxValueValidator(5)])
     comment = models.TextField(blank=True, max_length=1000)
     created_at = models.DateTimeField(auto_now_add=True)
-    is_visible = models.BooleanField(default=True)
 
     class Meta:
         ordering = ['-created_at']

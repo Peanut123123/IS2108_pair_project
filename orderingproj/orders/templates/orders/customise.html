@@ -8,12 +8,12 @@
     <title>{{ dish.name|default:"Dish" }}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="{% static 'storefront/brand.css' %}" rel="stylesheet">
-    <link href="{% static 'storefront/stuffd.css' %}?v=2" rel="stylesheet">
+    <link href="{% static 'storefront/tuffd.css' %}?v=3" rel="stylesheet">
 </head>
 
 <body>
     <main class="container my-4" style="max-width: 720px;">
-        {% if dish and dish.is_available %}
+        {% if dish and not dish.sold_out %}
         <h1>{% if editing %}Edit {{ dish.name }}{% else %}{{ dish.name }}{% endif %}</h1>
         {% if dish.description %}<p class="text-muted mb-1">{{ dish.description }}</p>{% endif %}
         <p class="text-muted">From ${{ dish.base_price }}{% if editing %} · Quantity {{ quantity }} (change it in your cart){% endif %}</p>
@@ -28,17 +28,23 @@
             <div class="option-group mt-4" data-max="{{ group.max }}" data-cap="{{ group.cap|default_if_none:"" }}" data-min="{{ group.min }}" data-name="{{ group.name }}">
                 <h5 class="mb-0">{{ group.name }}</h5>
                 <p class="text-muted small mb-2">
+                    {% if group.has_extras %}
                     {% if group.min %}Choose at least {{ group.min }}. {% endif %}{{ group.max }} portion{{ group.max|pluralize }} included; extra portions are charged.{% if group.cap %} At most {{ group.cap }} in total.{% endif %}
+                    {% else %}
+                    {% if group.min == group.max %}Choose {{ group.max }}.{% elif group.min %}Choose at least {{ group.min }}, up to {{ group.max }}.{% else %}Choose up to {{ group.max }}.{% endif %}
+                    {% endif %}
                 </p>
                 {% for option in group.options %}
-                <div class="option-row d-flex align-items-center justify-content-between border rounded px-2 py-1 mb-1">
-                    <label for="opt-{{ option.id }}" class="mb-0">
+                <div class="option-row d-flex align-items-center justify-content-between border rounded px-2 py-1 mb-1{% if option.sold_out %} option-sold-out{% endif %}">
+                    <label{% if not option.sold_out %} for="opt-{{ option.id }}"{% endif %} class="mb-0">
                         {{ option.name }}
                         {% if option.extra_price %}<small class="text-muted">(+${{ option.extra_price }})</small>{% endif %}
-                        {% if option.allow_extra %}<small class="text-muted d-block">Extra portion +${{ option.extra_portion_price }}</small>{% endif %}
-                        {% if option.exclusive %}<small class="text-muted d-block">Can't be combined with other options</small>{% endif %}
+                        {% if option.allow_extra and not option.sold_out %}<small class="text-muted d-block">Extra portion +${{ option.extra_portion_price }}</small>{% endif %}
+                        {% if option.exclusive and not option.sold_out %}<small class="text-muted d-block">Can't be combined with other options</small>{% endif %}
                     </label>
-                    {% if option.allow_extra %}
+                    {% if option.sold_out %}
+                    <span class="badge text-bg-secondary">Sold out</span>
+                    {% elif option.allow_extra %}
                     <input type="number" class="form-control form-control-sm portion-input" style="width: 5rem;"
                            id="opt-{{ option.id }}" name="opt-{{ option.id }}" value="{{ option.qty }}"
                            min="0" max="{{ max_portions }}" step="1"
@@ -77,6 +83,8 @@
     <style>
         .option-locked { opacity: 0.5; background: #f1f1ee; }
         .option-locked label { cursor: not-allowed; }
+        .option-sold-out { opacity: 0.5; background: #f1f1ee; }
+        .option-sold-out label { cursor: not-allowed; }
     </style>
     <script>
         // Show the live price, and explain when a group goes over its included portions.
@@ -90,7 +98,7 @@
                 form.querySelectorAll('.option-group').forEach(function (group) {
                     var max = parseInt(group.dataset.max, 10);
                     var portionPrices = [];
-                    group.querySelectorAll('.portion-input').forEach(function (input) {
+                    group.querySelectorAll('.option-row:not(.option-sold-out) .portion-input').forEach(function (input) {
                         var qty = input.type === 'checkbox' ? (input.checked ? 1 : 0) : Math.max(0, parseInt(input.value, 10) || 0);
                         total += qty * parseFloat(input.dataset.extraPrice);
                         for (var i = 0; i < qty; i++) { portionPrices.push(parseFloat(input.dataset.portionPrice)); }
@@ -100,7 +108,7 @@
                     var cap = parseInt(group.dataset.cap, 10);
                     var limit = isNaN(cap) ? max : cap;
                     var chosen = portionPrices.length;
-                    var inputs = group.querySelectorAll('.portion-input');
+                    var inputs = group.querySelectorAll('.option-row:not(.option-sold-out) .portion-input');
                     function qtyOf(input) {
                         return input.type === 'checkbox' ? (input.checked ? 1 : 0) : Math.max(0, parseInt(input.value, 10) || 0);
                     }

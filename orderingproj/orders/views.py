@@ -5,7 +5,7 @@ from decimal import Decimal
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.db.models import Prefetch
+from django.db.models import Prefetch, Q
 from django.template.defaultfilters import date as date_filter
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -112,9 +112,10 @@ def price_item(dish, selected):
     return unit, choices, notes
 
 
-def build_groups(dish, selected, available_only=True):
+def build_groups(dish, selected):
     """The dish's option groups for the customise page, with the number of
-    portions currently chosen for each option. Sold-out options are hidden."""
+    portions currently chosen for each option. Sold-out options stay in the
+    list, flagged, so the page can grey them out."""
     groups = []
     for group in dish.option_groups.all():
         portions = selected.get(group.name, {})
@@ -132,7 +133,10 @@ def build_groups(dish, selected, available_only=True):
                 'extra_portion_price': option.extra_portion_price,
                 'allow_extra': option.allow_extra_portions and not option.exclusive,
                 'exclusive': option.exclusive,
-            } for option in group.options.all() if option.is_available or not available_only],
+                'sold_out': not option.is_available,
+            } for option in group.options.all()],
+            # Only mention extra portions when the group has an option that allows them.
+            'has_extras': any(o.allow_extra_portions and not o.exclusive for o in group.options.all()),
         })
     return groups
 
@@ -195,8 +199,8 @@ def refresh_item(item):
     available. Returns the dish (or None)."""
     item.pop('problem', None)
     dish = find_dish(item['dish_id'])
-    if dish is None or not dish.is_available:
-        item['problem'] = f"{item['name']} is no longer available."
+    if dish is None or dish.sold_out:
+        item['problem'] = f"{item['name']} is sold out."
         return None
     selected = selected_from_choices(item['choices'])
     available = {(g.name, o.name) for g in dish.option_groups.all() for o in g.options.all() if o.is_available}
@@ -209,11 +213,13 @@ def refresh_item(item):
 
 
 def menu(request):
-    dishes = list(Dish.objects.filter(is_available=True))
+    # Sold-out dishes stay on the menu, greyed out and not orderable, and go last.
+    dishes = list(Dish.objects.prefetch_related('option_groups__options'))
+    for dish in dishes:
+        dish.is_sold_out = dish.sold_out
     # SF-12: the recommended main (from order history or the M1 model) goes first.
     recommended, reason = recommend_for(request.user)
-    if recommended is not None:
-        dishes.sort(key=lambda d: d.pk != recommended.pk)
+    dishes.sort(key=lambda d: (d.is_sold_out, d.pk != (recommended.pk if recommended else None)))
     sections = [(label, [d for d in dishes if d.category == key]) for key, label in Dish.CATEGORY_CHOICES]
     return render(request, 'orders/orders.html', {
         'sections': [(label, items) for label, items in sections if items],
@@ -224,7 +230,7 @@ def menu(request):
 
 
 def customise_page(request, dish, selected, error, notes=(), editing=False, quantity=None):
-    unit = price_item(dish, selected)[0] if dish and dish.is_available else None
+    unit = price_item(dish, selected)[0] if dish and not dish.sold_out else None
     return render(request, 'orders/customise.html', {
         'dish': dish,
         'groups': build_groups(dish, selected) if dish else [],
@@ -241,7 +247,7 @@ def customise(request, dish_id):
     error = None
     selected = {}
 
-    if request.method == 'POST' and dish and dish.is_available:
+    if request.method == 'POST' and dish and not dish.sold_out:
         selected, error = read_choices(request, dish)
         if error is None:
             unit, choices, notes = price_item(dish, selected)
@@ -267,7 +273,7 @@ def edit_cart_item(request, index):
         return redirect('cart')
     item = items[index]
     dish = find_dish(item['dish_id'])
-    if dish is None or not dish.is_available:
+    if dish is None or dish.sold_out:
         return redirect('cart')
 
     error = None
@@ -323,7 +329,7 @@ def addon_suggestions(items):
         return []
     suggested = suggest_addons(names, limit=ADDON_LIMIT)
     dishes = {d.name: d for d in Dish.objects.filter(name__in=suggested, is_available=True)
-              .prefetch_related('option_groups')}
+              .prefetch_related('option_groups__options') if not d.sold_out}
     return [{
         'dish': dishes[name],
         # Add-ons with required choices go to the customise page instead.
@@ -339,8 +345,8 @@ def add_addon(request, dish_id):
     if not url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()}):
         back = reverse('cart')
     dish = find_dish(dish_id)
-    if dish is None or not dish.is_available:
-        messages.error(request, 'Sorry, that item is no longer available.')
+    if dish is None or dish.sold_out:
+        messages.error(request, 'Sorry, that item is sold out.')
         return redirect(back)
     if any(g.min_choices > 0 for g in dish.option_groups.all()):
         return redirect('customise', dish_id=dish.pk)
@@ -414,7 +420,12 @@ def estimate_from_prep_times(prep_times):
     dish, plus a little for each extra item, plus time for the orders
     already in the queue.
     """
-    orders_ahead = Order.objects.filter(status__in=['received', 'preparing']).count()
+    # Only orders the kitchen should already be working on are ahead of this
+    # one. An order booked for later (kitchen start still in the future)
+    # does not delay it.
+    orders_ahead = (Order.objects.filter(status__in=['received', 'preparing'])
+                    .filter(Q(kitchen_start_at__isnull=True) | Q(kitchen_start_at__lte=timezone.now()))
+                    .count())
     predicted = ml.predict_ready_minutes(prep_times, orders_ahead)
     if predicted is None:
         predicted = (max(prep_times)
@@ -818,7 +829,7 @@ def reorder(request, order_id):
     skipped = False
     for past_item in order.items.prefetch_related('choices'):
         dish = find_dish(past_item.dish_id)
-        if dish is None or not dish.is_available:
+        if dish is None or dish.sold_out:
             skipped = True
             continue
         available = {(g.name, o.name) for g in dish.option_groups.all() for o in g.options.all() if o.is_available}

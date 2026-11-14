@@ -108,7 +108,8 @@ def recommend_for(user):
     if customer is None:
         return None, None
 
-    mains = {dish.name: dish for dish in Dish.objects.filter(is_available=True, category=Dish.MAIN)}
+    mains = {dish.name: dish for dish in Dish.objects.filter(is_available=True, category=Dish.MAIN)
+             .prefetch_related('option_groups__options') if not dish.sold_out}
     if not mains:
         return None, None
 

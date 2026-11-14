@@ -12,7 +12,7 @@
       <a class="tile" href="{% url 'menu:dish_list' %}">Manage menu<small>Dishes, options and prices</small></a>
       <a class="tile" href="{% url 'inventory:ingredient_list' %}">Inventory<small>Stock, restocking and recipes</small></a>
       <a class="tile" href="{% url 'adminpanel:customer_list' %}">Customers<small>Records and accounts</small></a>
-      <a class="tile" href="{% url 'adminpanel:review_list' %}">Reviews<small>Hide inappropriate reviews</small></a>
+      <a class="tile" href="{% url 'adminpanel:review_list' %}">Reviews<small>See customer ratings</small></a>
       <a class="tile" href="{% url 'adminpanel:support_list' %}">Support requests{% if pending_support %} ({{ pending_support }} pending){% endif %}<small>Reply to customers</small></a>
       <a class="tile" href="{% url 'adminpanel:sales_report' %}">Sales reports<small>Revenue, days and top dishes</small></a>
       <a class="tile" href="{% url 'adminpanel:prediction_accuracy' %}">Prediction accuracy<small>Estimated against actual ready times</small></a>
