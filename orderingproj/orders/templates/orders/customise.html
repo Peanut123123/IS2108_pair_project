@@ -45,7 +45,7 @@
                     {% else %}
                     <input type="checkbox" class="form-check-input portion-input m-0"
                            id="opt-{{ option.id }}" name="opt-{{ option.id }}" value="1"{% if option.qty %} checked{% endif %}
-                           data-extra-price="{{ option.extra_price }}" data-portion-price="{{ option.extra_portion_price }}">
+                           {% if option.is_none %}data-none="1" {% endif %}data-extra-price="{{ option.extra_price }}" data-portion-price="{{ option.extra_portion_price }}">
                     {% endif %}
                 </div>
                 {% empty %}
@@ -84,6 +84,16 @@
             var form = document.getElementById('customise-form');
             if (!form) { return; }
 
+            // Ticking "No Base" (or any "No ..." option) clears everything else in that group.
+            function clearOthers(event) {
+                var box = event.target;
+                if (!box.matches('input[data-none]') || !box.checked) { return; }
+                box.closest('.option-group').querySelectorAll('.portion-input').forEach(function (input) {
+                    if (input === box) { return; }
+                    if (input.type === 'checkbox') { input.checked = false; } else { input.value = 0; }
+                });
+            }
+
             function update() {
                 var total = parseFloat(form.dataset.basePrice);
                 form.querySelectorAll('.option-group').forEach(function (group) {
@@ -98,8 +108,18 @@
                     var cap = parseInt(group.dataset.cap, 10);
                     var limit = isNaN(cap) ? max : cap;
                     var chosen = portionPrices.length;
+                    // "No ..." chosen: lock every other option. Anything else chosen: lock "No ...".
+                    var noneChosen = false, othersChosen = false;
+                    group.querySelectorAll('.portion-input').forEach(function (input) {
+                        var qty = input.type === 'checkbox' ? (input.checked ? 1 : 0) : (parseInt(input.value, 10) || 0);
+                        if (qty > 0) {
+                            if (input.dataset.none) { noneChosen = true; } else { othersChosen = true; }
+                        }
+                    });
                     group.querySelectorAll('input[type=checkbox].portion-input').forEach(function (box) {
-                        var lock = chosen >= limit && !box.checked;
+                        var lock = (chosen >= limit && !box.checked)
+                            || (noneChosen && !box.dataset.none)
+                            || (othersChosen && !!box.dataset.none);
                         box.disabled = lock;
                         box.closest('.option-row').classList.toggle('option-locked', lock);
                     });
@@ -113,6 +133,16 @@
                             input.closest('.option-row').classList.toggle('option-locked', lock);
                         });
                     }
+                    // Number boxes are locked too while "No ..." is chosen.
+                    group.querySelectorAll('input[type=number].portion-input').forEach(function (input) {
+                        if (noneChosen) {
+                            input.disabled = true;
+                            input.closest('.option-row').classList.add('option-locked');
+                        } else if (isNaN(cap)) {
+                            input.disabled = false;
+                            input.closest('.option-row').classList.remove('option-locked');
+                        }
+                    });
                     var over = portionPrices.length - max;
                     var message = group.querySelector('.limit-message');
                     if (over > 0) {
@@ -130,7 +160,7 @@
                 document.getElementById('live-price').textContent = '$' + total.toFixed(2);
             }
 
-            form.addEventListener('input', update);
+            form.addEventListener('input', function (event) { clearOthers(event); update(); });
             update();
         })();
     </script>

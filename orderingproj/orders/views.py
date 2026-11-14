@@ -112,6 +112,13 @@ def price_item(dish, selected):
     return unit, choices, notes
 
 
+def is_none_option(name):
+    """Options such as "No Base" or "No Sauce" mean "none of this group".
+    They cannot be combined with any other option in the same group."""
+    name = name.strip().lower()
+    return name == 'none' or name.startswith('no ')
+
+
 def build_groups(dish, selected, available_only=True):
     """The dish's option groups for the customise page, with the number of
     portions currently chosen for each option. Sold-out options are hidden."""
@@ -131,6 +138,7 @@ def build_groups(dish, selected, available_only=True):
                 'extra_price': option.extra_price,
                 'extra_portion_price': option.extra_portion_price,
                 'allow_extra': option.allow_extra_portions,
+                'is_none': is_none_option(option.name),
             } for option in group.options.all() if option.is_available or not available_only],
         })
     return groups
@@ -166,6 +174,10 @@ def read_choices(request, dish):
                 errors.append(f"You can have at most {MAX_PORTIONS_PER_OPTION} portions of {option.name}.")
                 qty = MAX_PORTIONS_PER_OPTION
             portions[option.name] = qty
+        # "No Base" / "No Sauce" cannot be chosen together with anything else in the group.
+        none_chosen = [name for name in portions if is_none_option(name)]
+        if none_chosen and len(portions) > len(none_chosen):
+            errors.append(f"{none_chosen[0]} can't be combined with other {group.name} choices.")
         # Options without extra portions cannot go past the group's limit.
         allowed = sum(q for o in group.options.all() if o.allow_extra_portions for q in [portions.get(o.name, 0)])
         if group.max_portions and sum(portions.values()) > group.max_portions:

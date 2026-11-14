@@ -1542,3 +1542,43 @@ class RetrainModelsTests(TestCase):
         self.client.post(self.url, {'model': 'm3', 'action': 'reset'})
         self.assertFalse(ml.RETRAINED_PATH.exists())
         self.assertEqual(ml.active_path(), ml.MODEL_PATH)
+
+
+class NoneOptionTests(TestCase):
+    """"No Sauce" / "No Base" options cannot be combined with other options in their group."""
+
+    fixtures = ["menu"]
+
+    def setUp(self):
+        self.client.post(reverse('guest_start'), {'phone': '91234567'})
+        self.none = Option.objects.create(group_id=4, name='No Sauce')   # Burrito > Sauce
+
+    def add(self, **picks):
+        data = {'Wrap': 'Flour', 'Protein': 'Chicken'}
+        data.update(picks)
+        return self.client.post(reverse('customise', args=[1]), data)
+
+    def test_no_sauce_alone_is_fine(self):
+        self.assertRedirects(self.add(Sauce='No Sauce'), reverse('cart'))
+        choices = self.client.session['cart'][0]['choices']
+        self.assertIn({'group': 'Sauce', 'options': [{'name': 'No Sauce', 'qty': 1}], 'label': 'No Sauce'}, choices)
+
+    def test_no_sauce_with_another_sauce_is_refused(self):
+        response = self.add(Sauce=['No Sauce', 'Garlic'])
+        self.assertContains(response, "No Sauce can&#x27;t be combined with other Sauce choices.")
+        self.assertEqual(self.client.session.get('cart', []), [])
+
+    def test_other_groups_are_not_affected(self):
+        self.assertRedirects(self.add(Sauce='No Sauce', Fillings=['Beans', 'Cheese']), reverse('cart'))
+
+    def test_page_marks_the_none_option(self):
+        response = self.client.get(reverse('customise', args=[1]))
+        self.assertContains(response, f'id="opt-{self.none.pk}"')
+        self.assertContains(response, 'data-none="1"', count=1)
+
+    def test_names_that_count_as_none(self):
+        from .views import is_none_option
+        self.assertTrue(is_none_option('No Base'))
+        self.assertTrue(is_none_option('none'))
+        self.assertFalse(is_none_option('Nachos'))
+        self.assertFalse(is_none_option('Noodles'))
