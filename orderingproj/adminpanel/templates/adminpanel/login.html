@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Staff Login - tuff'd staff</title>
   <link rel="stylesheet" href="{% static 'storefront/brand.css' %}">
-  <link rel="stylesheet" href="{% static 'adminpanel/admin.css' %}">
+  <link rel="stylesheet" href="{% static 'adminpanel/admin.css' %}?v=8">
 </head>
 <body>
   <div class="login-page">
     <main class="login-card">
-      <img src="{% static 'storefront/images/logo.jpg' %}" alt="tuff'd">
+      <img src="{% static 'storefront/images/tuffd-logo.png' %}" alt="tuff'd">
       <h1>Staff Login</h1>
       <form method="post">
         {% csrf_token %}
