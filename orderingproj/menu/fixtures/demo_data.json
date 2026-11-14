@@ -48,6 +48,54 @@
   }
 },
 {
+  "model": "menu.dish",
+  "pk": 7,
+  "fields": {
+    "name": "Nacho Chips",
+    "description": "Hand-cut corn tortilla chips piled high with nacho cheese, tomato salsa, and sour cream.",
+    "category": "side",
+    "base_price": "3.00",
+    "prep_time_minutes": 1,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.dish",
+  "pk": 8,
+  "fields": {
+    "name": "Coke Less Sugar",
+    "description": "",
+    "category": "drink",
+    "base_price": "2.00",
+    "prep_time_minutes": 1,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.dish",
+  "pk": 9,
+  "fields": {
+    "name": "Coke Zero Sugar",
+    "description": "",
+    "category": "drink",
+    "base_price": "2.00",
+    "prep_time_minutes": 1,
+    "is_available": true
+  }
+},
+{
+  "model": "menu.dish",
+  "pk": 10,
+  "fields": {
+    "name": "Bottled Water",
+    "description": "",
+    "category": "drink",
+    "base_price": "2.00",
+    "prep_time_minutes": 1,
+    "is_available": true
+  }
+},
+{
   "model": "menu.optiongroup",
   "pk": 4,
   "fields": {
@@ -229,8 +277,8 @@
   "fields": {
     "dish": 6,
     "name": "Sauces",
-    "min_choices": 0,
-    "max_choices": 1,
+    "min_choices": 1,
+    "max_choices": 2,
     "max_portions": null
   }
 },
@@ -243,6 +291,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -255,6 +304,7 @@
     "extra_price": "0.30",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -267,6 +317,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "1.50",
     "allow_extra_portions": true,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -279,6 +330,7 @@
     "extra_price": "0.50",
     "extra_portion_price": "1.50",
     "allow_extra_portions": true,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -288,10 +340,10 @@
   "fields": {
     "group": 5,
     "name": "Ultimate (Beef & Chicken)",
-    "exclusive": true,
     "extra_price": "1.50",
     "extra_portion_price": "2.00",
     "allow_extra_portions": false,
+    "exclusive": true,
     "is_available": true
   }
 },
@@ -304,6 +356,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -316,6 +369,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -328,6 +382,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -340,6 +395,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -352,6 +408,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -364,6 +421,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": true,
     "is_available": true
   }
 },
@@ -376,6 +434,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -388,6 +447,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -400,6 +460,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -412,6 +473,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -424,6 +486,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -436,6 +499,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -448,6 +512,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -460,6 +525,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -472,6 +538,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -484,6 +551,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": true,
     "is_available": true
   }
 },
@@ -496,6 +564,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -508,6 +577,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -520,6 +590,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "1.50",
     "allow_extra_portions": true,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -532,6 +603,7 @@
     "extra_price": "0.50",
     "extra_portion_price": "1.50",
     "allow_extra_portions": true,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -541,10 +613,10 @@
   "fields": {
     "group": 9,
     "name": "Ultimate (Beef & Chicken)",
-    "exclusive": true,
     "extra_price": "1.50",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": true,
     "is_available": true
   }
 },
@@ -557,6 +629,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -569,6 +642,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -581,6 +655,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -593,6 +668,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": true,
     "is_available": true
   }
 },
@@ -605,6 +681,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -617,6 +694,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -629,6 +707,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -641,6 +720,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -653,6 +733,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -665,6 +746,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -677,6 +759,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -689,6 +772,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -701,6 +785,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -713,6 +798,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -725,6 +811,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -737,6 +824,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -749,6 +837,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -761,6 +850,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -773,6 +863,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": true,
     "is_available": true
   }
 },
@@ -785,6 +876,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "1.50",
     "allow_extra_portions": true,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -797,6 +889,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -809,6 +902,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -821,6 +915,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -833,6 +928,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -845,6 +941,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -857,6 +954,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -869,6 +967,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -881,6 +980,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -893,6 +993,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -905,6 +1006,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -917,6 +1019,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -929,6 +1032,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -941,6 +1045,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -953,6 +1058,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -965,6 +1071,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -977,6 +1084,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -989,6 +1097,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -1001,6 +1110,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -1013,6 +1123,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -1025,6 +1136,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -1037,6 +1149,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -1049,6 +1162,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -1061,6 +1175,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -1073,6 +1188,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": true,
     "is_available": true
   }
 },
@@ -1085,6 +1201,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -1097,6 +1214,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -1109,6 +1227,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -1121,6 +1240,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -1133,6 +1253,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -1145,6 +1266,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": true,
     "is_available": true
   }
 },
@@ -1157,6 +1279,7 @@
     "extra_price": "0.50",
     "extra_portion_price": "1.50",
     "allow_extra_portions": true,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -1166,10 +1289,10 @@
   "fields": {
     "group": 13,
     "name": "Ultimate (Beef & Chicken)",
-    "exclusive": true,
     "extra_price": "1.50",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": true,
     "is_available": true
   }
 },
@@ -1182,6 +1305,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -1194,6 +1318,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -1206,6 +1331,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -1218,6 +1344,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -1230,6 +1357,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -1242,6 +1370,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -1254,6 +1383,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -1266,6 +1396,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -1278,6 +1409,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -1290,6 +1422,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": true,
     "is_available": true
   }
 },
@@ -1302,6 +1435,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -1314,6 +1448,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -1326,6 +1461,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -1338,6 +1474,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": true,
     "is_available": true
   }
 },
@@ -1350,6 +1487,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -1362,6 +1500,7 @@
     "extra_price": "0.30",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -1374,6 +1513,7 @@
     "extra_price": "0.00",
     "extra_portion_price": "1.50",
     "allow_extra_portions": true,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -1386,6 +1526,7 @@
     "extra_price": "0.50",
     "extra_portion_price": "1.50",
     "allow_extra_portions": true,
+    "exclusive": false,
     "is_available": true
   }
 },
@@ -1395,10 +1536,10 @@
   "fields": {
     "group": 17,
     "name": "Ultimate (Beef & Chicken)",
-    "exclusive": true,
     "extra_price": "1.50",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
+    "exclusive": true,
     "is_available": true
   }
 },
@@ -1763,6 +1904,56 @@
   }
 },
 {
+  "model": "inventory.ingredient",
+  "pk": 37,
+  "fields": {
+    "name": "Tortilla chips",
+    "unit": "g",
+    "stock_quantity": "2000.00",
+    "low_stock_threshold": "300.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 38,
+  "fields": {
+    "name": "Nacho cheese",
+    "unit": "g",
+    "stock_quantity": "2000.00",
+    "low_stock_threshold": "200.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 39,
+  "fields": {
+    "name": "Coke Less Sugar can",
+    "unit": "pcs",
+    "stock_quantity": "48.00",
+    "low_stock_threshold": "6.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 40,
+  "fields": {
+    "name": "Coke Zero Sugar can",
+    "unit": "pcs",
+    "stock_quantity": "48.00",
+    "low_stock_threshold": "6.00"
+  }
+},
+{
+  "model": "inventory.ingredient",
+  "pk": 41,
+  "fields": {
+    "name": "Bottled water",
+    "unit": "pcs",
+    "stock_quantity": "48.00",
+    "low_stock_threshold": "6.00"
+  }
+},
+{
   "model": "inventory.dishingredient",
   "pk": 1,
   "fields": {
@@ -1795,6 +1986,78 @@
   "fields": {
     "dish": 4,
     "ingredient": 7,
+    "quantity": "1.00"
+  }
+},
+{
+  "model": "inventory.dishingredient",
+  "pk": 5,
+  "fields": {
+    "dish": 7,
+    "ingredient": 37,
+    "quantity": "80.00"
+  }
+},
+{
+  "model": "inventory.dishingredient",
+  "pk": 6,
+  "fields": {
+    "dish": 7,
+    "ingredient": 38,
+    "quantity": "40.00"
+  }
+},
+{
+  "model": "inventory.dishingredient",
+  "pk": 7,
+  "fields": {
+    "dish": 7,
+    "ingredient": 13,
+    "quantity": "30.00"
+  }
+},
+{
+  "model": "inventory.dishingredient",
+  "pk": 8,
+  "fields": {
+    "dish": 7,
+    "ingredient": 12,
+    "quantity": "30.00"
+  }
+},
+{
+  "model": "inventory.dishingredient",
+  "pk": 9,
+  "fields": {
+    "dish": 7,
+    "ingredient": 7,
+    "quantity": "1.00"
+  }
+},
+{
+  "model": "inventory.dishingredient",
+  "pk": 10,
+  "fields": {
+    "dish": 8,
+    "ingredient": 39,
+    "quantity": "1.00"
+  }
+},
+{
+  "model": "inventory.dishingredient",
+  "pk": 11,
+  "fields": {
+    "dish": 9,
+    "ingredient": 40,
+    "quantity": "1.00"
+  }
+},
+{
+  "model": "inventory.dishingredient",
+  "pk": 12,
+  "fields": {
+    "dish": 10,
+    "ingredient": 41,
     "quantity": "1.00"
   }
 },
@@ -2637,398 +2900,453 @@
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 1,
+  "pk": 289,
   "fields": {
     "ingredient": 1,
     "change": "200.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T16:56:17.984Z"
+    "created_at": "2026-11-14T08:50:09.254Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 2,
+  "pk": 290,
   "fields": {
     "ingredient": 2,
     "change": "100.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T16:59:25.447Z"
+    "created_at": "2026-11-14T08:50:09.254Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 3,
+  "pk": 291,
   "fields": {
     "ingredient": 3,
     "change": "100.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T16:59:42.959Z"
+    "created_at": "2026-11-14T08:50:09.255Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 4,
+  "pk": 292,
   "fields": {
     "ingredient": 4,
     "change": "5000.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:00:11.657Z"
+    "created_at": "2026-11-14T08:50:09.255Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 5,
+  "pk": 293,
   "fields": {
     "ingredient": 5,
     "change": "5000.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:04:58.510Z"
+    "created_at": "2026-11-14T08:50:09.255Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 6,
+  "pk": 294,
   "fields": {
     "ingredient": 6,
     "change": "2000.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:05:29.271Z"
+    "created_at": "2026-11-14T08:50:09.256Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 7,
+  "pk": 295,
   "fields": {
     "ingredient": 7,
     "change": "200.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:05:46.684Z"
+    "created_at": "2026-11-14T08:50:09.256Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 8,
+  "pk": 296,
   "fields": {
     "ingredient": 8,
     "change": "2000.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:10:30.515Z"
+    "created_at": "2026-11-14T08:50:09.256Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 9,
+  "pk": 297,
   "fields": {
     "ingredient": 11,
     "change": "2000.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:10:34.723Z"
+    "created_at": "2026-11-14T08:50:09.257Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 10,
+  "pk": 298,
   "fields": {
     "ingredient": 9,
     "change": "2000.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:10:38.500Z"
+    "created_at": "2026-11-14T08:50:09.257Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 11,
+  "pk": 299,
   "fields": {
     "ingredient": 13,
     "change": "2000.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:10:42.596Z"
+    "created_at": "2026-11-14T08:50:09.257Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 12,
+  "pk": 300,
   "fields": {
     "ingredient": 12,
     "change": "2000.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:10:47.189Z"
+    "created_at": "2026-11-14T08:50:09.257Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 13,
+  "pk": 301,
   "fields": {
     "ingredient": 10,
     "change": "2000.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:10:51.405Z"
+    "created_at": "2026-11-14T08:50:09.258Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 14,
+  "pk": 302,
   "fields": {
     "ingredient": 18,
     "change": "1000.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:15:59.717Z"
+    "created_at": "2026-11-14T08:50:09.258Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 15,
+  "pk": 303,
   "fields": {
     "ingredient": 15,
     "change": "1000.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:16:03.203Z"
+    "created_at": "2026-11-14T08:50:09.258Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 16,
+  "pk": 304,
   "fields": {
     "ingredient": 19,
     "change": "1000.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:16:05.245Z"
+    "created_at": "2026-11-14T08:50:09.258Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 17,
+  "pk": 305,
   "fields": {
     "ingredient": 21,
     "change": "1000.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:16:07.751Z"
+    "created_at": "2026-11-14T08:50:09.258Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 18,
+  "pk": 306,
   "fields": {
     "ingredient": 14,
     "change": "1000.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:16:10.536Z"
+    "created_at": "2026-11-14T08:50:09.259Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 19,
+  "pk": 307,
   "fields": {
     "ingredient": 16,
     "change": "1000.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:16:13.821Z"
+    "created_at": "2026-11-14T08:50:09.259Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 20,
+  "pk": 308,
   "fields": {
     "ingredient": 17,
     "change": "1000.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:16:16.197Z"
+    "created_at": "2026-11-14T08:50:09.259Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 21,
+  "pk": 309,
   "fields": {
     "ingredient": 20,
     "change": "1000.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:16:19.493Z"
+    "created_at": "2026-11-14T08:50:09.259Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 22,
+  "pk": 310,
   "fields": {
     "ingredient": 22,
     "change": "1000.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:16:22.496Z"
+    "created_at": "2026-11-14T08:50:09.259Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 23,
+  "pk": 311,
   "fields": {
     "ingredient": 24,
     "change": "2000.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:22:53.761Z"
+    "created_at": "2026-11-14T08:50:09.260Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 24,
+  "pk": 312,
   "fields": {
     "ingredient": 30,
     "change": "2000.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:22:58.964Z"
+    "created_at": "2026-11-14T08:50:09.260Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 25,
+  "pk": 313,
   "fields": {
     "ingredient": 29,
     "change": "2000.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:23:02.700Z"
+    "created_at": "2026-11-14T08:50:09.260Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 26,
+  "pk": 314,
   "fields": {
     "ingredient": 31,
     "change": "2000.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:23:07.835Z"
+    "created_at": "2026-11-14T08:50:09.260Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 27,
+  "pk": 315,
   "fields": {
     "ingredient": 23,
     "change": "2000.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:23:12.403Z"
+    "created_at": "2026-11-14T08:50:09.261Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 28,
+  "pk": 316,
   "fields": {
     "ingredient": 25,
     "change": "3000.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:23:16.968Z"
+    "created_at": "2026-11-14T08:50:09.261Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 29,
+  "pk": 317,
   "fields": {
     "ingredient": 26,
     "change": "2000.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:23:20.355Z"
+    "created_at": "2026-11-14T08:50:09.261Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 30,
+  "pk": 318,
   "fields": {
     "ingredient": 28,
     "change": "2000.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:23:23.745Z"
+    "created_at": "2026-11-14T08:50:09.261Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 31,
+  "pk": 319,
   "fields": {
     "ingredient": 32,
     "change": "2000.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:23:28.117Z"
+    "created_at": "2026-11-14T08:50:09.261Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 32,
+  "pk": 320,
   "fields": {
     "ingredient": 27,
     "change": "3000.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:23:31.516Z"
+    "created_at": "2026-11-14T08:50:09.262Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 33,
+  "pk": 321,
   "fields": {
     "ingredient": 36,
     "change": "2000.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:23:43.515Z"
+    "created_at": "2026-11-14T08:50:09.262Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 34,
+  "pk": 322,
   "fields": {
     "ingredient": 33,
     "change": "2000.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:23:49.403Z"
+    "created_at": "2026-11-14T08:50:09.262Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 35,
+  "pk": 323,
   "fields": {
     "ingredient": 35,
     "change": "2000.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:23:55.349Z"
+    "created_at": "2026-11-14T08:50:09.262Z"
   }
 },
 {
   "model": "inventory.stockmovement",
-  "pk": 36,
+  "pk": 324,
   "fields": {
     "ingredient": 34,
     "change": "2000.00",
     "reason": "restock",
     "order_id": null,
-    "created_at": "2026-11-13T17:23:58.248Z"
+    "created_at": "2026-11-14T08:50:09.263Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 325,
+  "fields": {
+    "ingredient": 37,
+    "change": "2000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-14T08:50:45.037Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 326,
+  "fields": {
+    "ingredient": 38,
+    "change": "2000.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-14T08:50:45.040Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 327,
+  "fields": {
+    "ingredient": 39,
+    "change": "48.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-14T08:50:45.042Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 328,
+  "fields": {
+    "ingredient": 40,
+    "change": "48.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-14T08:50:45.044Z"
+  }
+},
+{
+  "model": "inventory.stockmovement",
+  "pk": 329,
+  "fields": {
+    "ingredient": 41,
+    "change": "48.00",
+    "reason": "restock",
+    "order_id": null,
+    "created_at": "2026-11-14T08:50:45.045Z"
   }
 }
 ]
