@@ -761,6 +761,12 @@ class ResetDataTests(TestCase):
             self.assertEqual(ingredient.stock_quantity, sum(m.change for m in ingredient.movements.all()))
         self.assertEqual(StockMovement.objects.filter(ingredient=self.ingredient).count(), 1)
 
+    def test_order_numbers_start_again_from_001_after_a_reset(self):
+        Order.objects.create(total="5.00", estimated_wait_minutes=5)
+        self.reset("boss")
+        first = Order.objects.create(total="5.00", estimated_wait_minutes=5)
+        self.assertEqual(first.order_number, "001")
+
     def test_ingredient_missing_from_the_start_data_goes_to_zero(self):
         from inventory.models import Ingredient
         Ingredient.objects.create(name="Pickles", unit="g", stock_quantity=50)
