@@ -1,6 +1,7 @@
 from django.urls import path
 
 from . import views
+from orders.staff_views import ml_models
 
 app_name = 'adminpanel'
 
@@ -28,5 +29,6 @@ urlpatterns = [
     path('support/', views.support_list, name='support_list'),
     path('support/<int:pk>/', views.support_detail, name='support_detail'),
     path('accuracy/', views.prediction_accuracy, name='prediction_accuracy'),
+    path('models/', ml_models, name='ml_models'),   # Bo Lin: retrain M3/M1 (orders/staff_views.py)
     path('reset/', views.reset_data, name='reset_data'),
 ]

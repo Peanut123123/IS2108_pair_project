@@ -854,7 +854,7 @@ class RecommendationTests(TestCase):
     def test_saved_model_loads_and_predicts_a_dish(self):
         bundle = recommendations.load_model()
         self.assertIsNotNone(bundle, f'Model file missing: {recommendations.MODEL_PATH}')
-        self.assertEqual(bundle['dishes'], ['Burrito', 'Kebab', 'Rice Bowl'])
+        self.assertEqual(bundle['dishes'], ['Kebab', 'Daily Bowl', 'Burrito', 'Quesadilla'])   # demo menu mains
 
     def test_new_customer_gets_a_profile_based_recommendation(self):
         self.register('student', 20)
@@ -866,8 +866,13 @@ class RecommendationTests(TestCase):
         self.assertEqual(mains[0].name, 'Kebab')                     # moved to the top of the mains
 
     def test_profile_prediction_follows_the_model(self):
+        self.register('full_time', 30)
+        self.assertEqual(self.recommendation()[:2], ('Burrito', 'profile'))   # full-time -> Burrito
+
+    def test_predicted_dish_not_on_menu_gives_no_recommendation(self):
+        # The model says Daily Bowl for retired customers, but this test menu has no Daily Bowl.
         self.register('retired', 70)
-        self.assertEqual(self.recommendation()[:2], ('Rice Bowl', 'profile'))
+        self.assertEqual(self.recommendation()[:2], (None, None))
 
     def test_two_orders_still_use_the_profile(self):
         self.register('student', 20)
@@ -892,9 +897,9 @@ class RecommendationTests(TestCase):
         self.assertEqual(self.recommendation()[:2], ('Kebab', 'history'))
 
     def test_cancelled_orders_do_not_count(self):
-        self.register('retired', 70)
+        self.register('student', 20)
         self.burrito(); self.burrito(); self.burrito(status='cancelled')
-        self.assertEqual(self.recommendation()[:2], ('Rice Bowl', 'profile'))
+        self.assertEqual(self.recommendation()[:2], ('Kebab', 'profile'))   # history would say Burrito
 
     def test_sides_and_drinks_are_not_recommended_from_history(self):
         self.register('student', 20)
@@ -1425,3 +1430,115 @@ class AddonSuggestionTests(TestCase):
     @mock.patch('orders.views.suggest_addons', return_value=[])
     def test_no_suggestions_hides_section(self, _):
         self.assertNotContains(self.client.get(reverse('cart')), 'Add to your meal')
+
+
+class RetrainModelsTests(TestCase):
+    """Manager 'Models' page: retrain M3 and M1 from real orders, or go back to the originals."""
+
+    fixtures = ["menu"]
+
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+        from django.contrib.auth.models import User
+        tmp = Path(tempfile.mkdtemp())
+        # Never touch the real model files during tests.
+        for module, name in [(ml, 'm3.joblib'), (recommendations, 'm1.joblib')]:
+            patcher = mock.patch.object(module, 'RETRAINED_PATH', tmp / name)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+            module.reload_model()
+            self.addCleanup(module.reload_model)
+        self.manager = User.objects.create_user('boss', password='Boss#2026', is_staff=True)
+        self.client.force_login(self.manager)
+        self.url = reverse('adminpanel:ml_models')
+
+    def make_orders(self, count, dish=(1, 'Burrito'), customer=None, ready_after=8):
+        from datetime import timedelta
+        from django.utils import timezone
+        from .models import OrderItem
+        start = timezone.now() - timedelta(days=2)
+        for i in range(count):
+            placed = start + timedelta(minutes=20 * i)
+            order = Order.objects.create(customer=customer, total=Decimal('7.50'), estimated_wait_minutes=5,
+                                         pickup_asap=True, status='collected')
+            Order.objects.filter(pk=order.pk).update(
+                placed_at=placed, actual_ready_at=placed + timedelta(minutes=ready_after + i % 3))
+            OrderItem.objects.create(order=order, dish_id=dish[0], dish_name=dish[1],
+                                     price_at_order=Decimal('7.50'), quantity=1)
+
+    def make_customer(self, username, age, status):
+        from django.contrib.auth.models import User
+        user = User.objects.create_user(username, password='Pass#2026word')
+        return Customer.objects.create(user=user, nickname=username, age=age, employment_status=status)
+
+    def test_page_shows_original_models_and_counts(self):
+        self.make_orders(3)
+        response = self.client.get(self.url)
+        self.assertContains(response, 'original model from the notebook', count=2)
+        self.assertEqual([c['usable'] for c in response.context['cards']], [3, 0])
+
+    def test_kitchen_staff_cannot_open_page(self):
+        from django.contrib.auth.models import Group
+        self.manager.groups.add(Group.objects.create(name='Kitchen'))
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+
+    def test_not_enough_orders_is_refused(self):
+        self.make_orders(5)
+        response = self.client.post(self.url, {'model': 'm3', 'action': 'retrain'}, follow=True)
+        self.assertContains(response, 'Not enough completed orders yet: 5 of 30')
+        self.assertFalse(ml.RETRAINED_PATH.exists())
+
+    def test_retrain_m3_saves_and_is_used(self):
+        self.make_orders(40)
+        response = self.client.post(self.url, {'model': 'm3', 'action': 'retrain'}, follow=True)
+        self.assertContains(response, 'retrained on 40 real orders')
+        self.assertTrue(ml.RETRAINED_PATH.exists())
+        self.assertEqual(ml.active_path(), ml.RETRAINED_PATH)
+        minutes = ml.predict_ready_minutes([2], 0)
+        self.assertTrue(7 <= minutes <= 11)          # learnt the real 8-10 minute orders
+
+    def test_cancelled_and_scheduled_orders_are_not_used(self):
+        from . import retrain
+        self.make_orders(3)
+        Order.objects.filter(pk=Order.objects.first().pk).update(status='cancelled')
+        Order.objects.filter(pk=Order.objects.last().pk).update(pickup_asap=False)
+        self.assertEqual(len(retrain.m3_training_rows()), 1)
+
+    def test_queue_is_rebuilt_from_order_times(self):
+        from datetime import timedelta
+        from . import retrain
+        self.make_orders(2, ready_after=30)        # first order still cooking when the second is placed
+        rows = retrain.m3_training_rows()
+        self.assertEqual(sorted(rows['orders_in_queue']), [0, 1])
+
+    def test_retrain_m1_learns_current_menu(self):
+        student = self.make_customer('stu', 20, 'student')
+        worker = self.make_customer('work', 40, 'full_time')
+        self.make_orders(20, dish=(2, 'Kebab'), customer=student)
+        self.make_orders(20, dish=(3, 'Rice Bowl'), customer=worker)
+        response = self.client.post(self.url, {'model': 'm1', 'action': 'retrain'}, follow=True)
+        self.assertContains(response, 'retrained on 40 ordered mains')
+        self.assertEqual(recommendations.predict_from_profile(student), 'Kebab')
+        self.assertEqual(recommendations.predict_from_profile(worker), 'Rice Bowl')
+
+    def test_m1_needs_two_different_dishes(self):
+        student = self.make_customer('stu', 20, 'student')
+        self.make_orders(35, dish=(2, 'Kebab'), customer=student)
+        response = self.client.post(self.url, {'model': 'm1', 'action': 'retrain'}, follow=True)
+        self.assertContains(response, 'only ordered one main')
+
+    def test_m1_ignores_guests_and_dishes_no_longer_on_menu(self):
+        from . import retrain
+        customer = self.make_customer('stu', 20, 'student')
+        self.make_orders(2, dish=(2, 'Kebab'), customer=customer)
+        self.make_orders(2, dish=(2, 'Kebab'))                          # guests
+        self.make_orders(2, dish=(99, 'Old Special'), customer=customer)  # not on the menu
+        self.assertEqual(len(retrain.m1_training_rows()), 2)
+
+    def test_go_back_to_original(self):
+        self.make_orders(40)
+        self.client.post(self.url, {'model': 'm3', 'action': 'retrain'})
+        self.client.post(self.url, {'model': 'm3', 'action': 'reset'})
+        self.assertFalse(ml.RETRAINED_PATH.exists())
+        self.assertEqual(ml.active_path(), ml.MODEL_PATH)
