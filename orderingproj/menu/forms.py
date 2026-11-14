@@ -47,7 +47,7 @@ class OptionGroupForm(forms.ModelForm):
 class OptionForm(forms.ModelForm):
     class Meta:
         model = Option
-        fields = ["name", "extra_price", "allow_extra_portions", "extra_portion_price", "is_available"]
+        fields = ["name", "extra_price", "allow_extra_portions", "exclusive", "extra_portion_price", "is_available"]
 
     def __init__(self, *args, group=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -56,6 +56,10 @@ class OptionForm(forms.ModelForm):
         self.fields["allow_extra_portions"].label = "Allow extra portions"
         self.fields["allow_extra_portions"].help_text = (
             "Tick to let customers order more than one portion of this option."
+        )
+        self.fields["exclusive"].label = "Can't be combined with other options"
+        self.fields["exclusive"].help_text = (
+            "Tick for a combo such as Ultimate. Customers can only choose it on its own, and only once."
         )
         self.fields["extra_portion_price"].required = False
         self.fields["extra_portion_price"].help_text = (

@@ -288,6 +288,7 @@
   "fields": {
     "group": 5,
     "name": "Ultimate (Beef & Chicken)",
+    "exclusive": true,
     "extra_price": "1.50",
     "extra_portion_price": "2.00",
     "allow_extra_portions": false,
@@ -540,6 +541,7 @@
   "fields": {
     "group": 9,
     "name": "Ultimate (Beef & Chicken)",
+    "exclusive": true,
     "extra_price": "1.50",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
@@ -1164,6 +1166,7 @@
   "fields": {
     "group": 13,
     "name": "Ultimate (Beef & Chicken)",
+    "exclusive": true,
     "extra_price": "1.50",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,
@@ -1392,6 +1395,7 @@
   "fields": {
     "group": 17,
     "name": "Ultimate (Beef & Chicken)",
+    "exclusive": true,
     "extra_price": "1.50",
     "extra_portion_price": "0.00",
     "allow_extra_portions": false,

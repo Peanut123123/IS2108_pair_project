@@ -49,6 +49,8 @@ class Option(models.Model):
     )
     # Staff decide per option whether a customer can order more than one portion.
     allow_extra_portions = models.BooleanField(default=False)
+    # When chosen, no other option in the group can be chosen with it (e.g. an "Ultimate" combo).
+    exclusive = models.BooleanField(default=False)
     is_available = models.BooleanField(default=True)
 
     class Meta:
