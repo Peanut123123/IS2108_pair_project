@@ -36,6 +36,7 @@
                         {{ option.name }}
                         {% if option.extra_price %}<small class="text-muted">(+${{ option.extra_price }})</small>{% endif %}
                         {% if option.allow_extra %}<small class="text-muted d-block">Extra portion +${{ option.extra_portion_price }}</small>{% endif %}
+                        {% if option.exclusive %}<small class="text-muted d-block">Can't be combined with other options</small>{% endif %}
                     </label>
                     {% if option.allow_extra %}
                     <input type="number" class="form-control form-control-sm portion-input" style="width: 5rem;"
@@ -45,7 +46,7 @@
                     {% else %}
                     <input type="checkbox" class="form-check-input portion-input m-0"
                            id="opt-{{ option.id }}" name="opt-{{ option.id }}" value="1"{% if option.qty %} checked{% endif %}
-                           data-extra-price="{{ option.extra_price }}" data-portion-price="{{ option.extra_portion_price }}">
+                           data-extra-price="{{ option.extra_price }}" data-portion-price="{{ option.extra_portion_price }}"{% if option.exclusive %} data-exclusive="1"{% endif %}>
                     {% endif %}
                 </div>
                 {% empty %}
@@ -94,25 +95,32 @@
                         total += qty * parseFloat(input.dataset.extraPrice);
                         for (var i = 0; i < qty; i++) { portionPrices.push(parseFloat(input.dataset.portionPrice)); }
                     });
-                    // Tick boxes (options without extra portions) lock once the group is full.
+                    // Lock the choices that can no longer be added: a full group, a hard cap, and combos
+                    // that cannot be mixed (an exclusive option and the others lock each other).
                     var cap = parseInt(group.dataset.cap, 10);
                     var limit = isNaN(cap) ? max : cap;
                     var chosen = portionPrices.length;
-                    group.querySelectorAll('input[type=checkbox].portion-input').forEach(function (box) {
-                        var lock = chosen >= limit && !box.checked;
-                        box.disabled = lock;
-                        box.closest('.option-row').classList.toggle('option-locked', lock);
-                    });
-                    // With a hard cap, number boxes cannot go past the room that is left.
-                    if (!isNaN(cap)) {
-                        group.querySelectorAll('input[type=number].portion-input').forEach(function (input) {
-                            var qty = Math.max(0, parseInt(input.value, 10) || 0);
-                            input.max = qty + Math.max(0, cap - chosen);
-                            var lock = chosen >= cap && qty === 0;
-                            input.disabled = lock;
-                            input.closest('.option-row').classList.toggle('option-locked', lock);
-                        });
+                    var inputs = group.querySelectorAll('.portion-input');
+                    function qtyOf(input) {
+                        return input.type === 'checkbox' ? (input.checked ? 1 : 0) : Math.max(0, parseInt(input.value, 10) || 0);
                     }
+                    var exclusiveOn = false, othersOn = false;
+                    inputs.forEach(function (input) {
+                        if (qtyOf(input) > 0) { if (input.dataset.exclusive === '1') { exclusiveOn = true; } else { othersOn = true; } }
+                    });
+                    inputs.forEach(function (input) {
+                        var qty = qtyOf(input);
+                        var lock = false;
+                        if (qty === 0) {
+                            if (exclusiveOn) { lock = true; }
+                            else if (input.dataset.exclusive === '1' && othersOn) { lock = true; }
+                            else if (input.type === 'checkbox' && chosen >= limit) { lock = true; }
+                            else if (input.type === 'number' && !isNaN(cap) && chosen >= cap) { lock = true; }
+                        }
+                        if (input.type === 'number' && !isNaN(cap)) { input.max = qty + Math.max(0, cap - chosen); }
+                        input.disabled = lock;
+                        input.closest('.option-row').classList.toggle('option-locked', lock);
+                    });
                     var over = portionPrices.length - max;
                     var message = group.querySelector('.limit-message');
                     if (over > 0) {

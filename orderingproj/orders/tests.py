@@ -727,6 +727,31 @@ class MenuFromDatabaseTests(TestCase):
         self.assertTrue(none.is_valid(), none.errors)
         self.assertIsNone(none.cleaned_data['max_portions'])
 
+    def make_lamb_exclusive(self):
+        Option.objects.filter(group__dish_id=1, name='Lamb').update(exclusive=True)
+
+    def test_exclusive_option_cannot_be_combined_with_others_in_its_group(self):
+        self.make_lamb_exclusive()
+        wrap, lamb, chicken = (self.option(1, g, n) for g, n in (('Wrap', 'Flour'), ('Protein', 'Lamb'), ('Protein', 'Chicken')))
+        response = self.client.post(reverse('customise', args=[1]),
+                                    {f'opt-{wrap.pk}': 1, f'opt-{lamb.pk}': 1, f'opt-{chicken.pk}': 1})
+        self.assertContains(response, "Lamb can&#x27;t be combined with other options.")
+        self.assertEqual(self.client.session.get('cart', []), [])
+
+    def test_exclusive_option_on_its_own_is_fine_but_only_once(self):
+        self.make_lamb_exclusive()
+        wrap, lamb = self.option(1, 'Wrap', 'Flour'), self.option(1, 'Protein', 'Lamb')
+        response = self.client.post(reverse('customise', args=[1]), {f'opt-{wrap.pk}': 1, f'opt-{lamb.pk}': 2})
+        self.assertContains(response, 'Lamb can only be ordered once.')
+        self.client.post(reverse('customise', args=[1]), {f'opt-{wrap.pk}': 1, f'opt-{lamb.pk}': 1})
+        self.assertEqual(len(self.client.session['cart']), 1)
+
+    def test_customise_page_marks_an_exclusive_option(self):
+        self.make_lamb_exclusive()
+        page = self.client.get(reverse('customise', args=[1]))
+        self.assertContains(page, "Can't be combined with other options")
+        self.assertContains(page, 'data-exclusive="1"')
+
     def test_staff_switching_extra_portions_on_allows_several(self):
         wrap, chicken = self.option(1, 'Wrap', 'Flour'), self.option(1, 'Protein', 'Chicken')
         wrap.allow_extra_portions = True
@@ -799,6 +824,16 @@ class MenuFromDatabaseTests(TestCase):
                             'choices': [{'group': 'Wrap', 'picked': ['Flour']}]}]
         session.save()
         self.assertEqual(self.client.get(reverse('cart')).context['items'], [])
+
+    def test_staff_can_mark_an_option_as_combo_only(self):
+        from menu.forms import OptionForm
+        group = Option.objects.get(group__dish_id=1, name='Beans').group
+        on = OptionForm({'name': 'Combo', 'extra_price': '1', 'exclusive': 'on', 'is_available': 'on'}, group=group)
+        self.assertTrue(on.is_valid(), on.errors)
+        self.assertTrue(on.cleaned_data['exclusive'])
+        off = OptionForm({'name': 'Single', 'extra_price': '0', 'is_available': 'on'}, group=group)
+        self.assertTrue(off.is_valid(), off.errors)
+        self.assertFalse(off.cleaned_data['exclusive'])
 
     def test_staff_can_allow_extra_portions(self):
         from menu.forms import OptionForm
