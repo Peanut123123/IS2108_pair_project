@@ -4,7 +4,8 @@ from decimal import Decimal
 from pathlib import Path
 
 from django.conf import settings
-from django.db import transaction
+from django.core.management.color import no_style
+from django.db import connection, transaction
 from django.utils import timezone
 
 from .models import DEFAULT_CLOSE, DEFAULT_OPEN, OpeningHours
@@ -57,14 +58,14 @@ class ResetError(Exception):
 def reset_orders_and_stock():
     """Delete every order and put stock back to its starting state.
 
-    Deleting orders also deletes their items, reviews and support requests. The stock log is
+    Deleting orders also deletes their items, reviews and support requests, and the next order is numbered #001 again. The stock log is
     rebuilt from the first restock entries in the demo data, and each ingredient's stock is the
     total of those entries, so stock and log always agree. An ingredient that is not in the demo
     data goes back to 0. The menu, recipes, opening hours and accounts are not touched.
     Returns {'orders': how many orders were deleted, 'ingredients': how many ingredients were reset}.
     """
     from inventory.models import Ingredient, StockMovement
-    from orders.models import Order
+    from orders.models import Order, OrderItem, OrderItemChoice, Review, SupportRequest
 
     try:
         rows = json.loads(Path(DEMO_DATA_PATH).read_text(encoding='utf-8'))
@@ -77,6 +78,13 @@ def reset_orders_and_stock():
         orders = Order.objects.count()
         Order.objects.all().delete()
         StockMovement.objects.all().delete()
+        # Deleting rows does not restart the id counter, and the order number comes from the id,
+        # so restart the counters too: the next order is #001 again.
+        tables = [{'table': m._meta.db_table, 'column': m._meta.pk.column}
+                  for m in (Order, OrderItem, OrderItemChoice, Review, SupportRequest, StockMovement)]
+        with connection.cursor() as cursor:
+            for statement in connection.ops.sequence_reset_by_name_sql(no_style(), tables):
+                cursor.execute(statement)
         Ingredient.objects.update(stock_quantity=0)
         known = set(Ingredient.objects.values_list('pk', flat=True))
         for fields in starts:
