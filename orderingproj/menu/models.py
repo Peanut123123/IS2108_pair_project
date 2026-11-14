@@ -21,6 +21,18 @@ class Dish(models.Model):
     def __str__(self):
         return self.name
 
+    @property
+    def sold_out(self):
+        """True when staff marked the dish unavailable, or when a group the
+        customer must choose from (min_choices of 1 or more) has no available
+        option left (e.g. both wraps are out), so it cannot be ordered."""
+        if not self.is_available:
+            return True
+        return any(
+            group.min_choices >= 1 and not any(o.is_available for o in group.options.all())
+            for group in self.option_groups.all()
+        )
+
 class OptionGroup(models.Model):
     dish = models.ForeignKey(Dish, related_name="option_groups", on_delete=models.CASCADE)
     name = models.CharField(max_length=50)  # e.g. "Protein"

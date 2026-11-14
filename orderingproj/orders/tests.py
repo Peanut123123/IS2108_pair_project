@@ -598,6 +598,34 @@ class LiveEstimateTests(TestCase):
         self.assertNotContains(home, '15-20 min')
 
 
+class LiveEstimateQueueTests(TestCase):
+    """Only orders the kitchen should already be making count as 'ahead'."""
+
+    fixtures = ["menu"]
+
+    def make_order(self, kitchen_start_at):
+        return Order.objects.create(total='6.50', estimated_wait_minutes=5, status='received',
+                                    kitchen_start_at=kitchen_start_at)
+
+    def test_order_booked_for_hours_later_does_not_raise_the_wait(self):
+        from django.utils import timezone as tz
+        from datetime import timedelta
+        from .views import estimate_from_prep_times
+        with mock.patch('orders.ml.predict_ready_minutes', return_value=None):
+            empty = estimate_from_prep_times([2])
+            self.make_order(tz.now() + timedelta(hours=3))
+            self.assertEqual(estimate_from_prep_times([2]), empty)
+            self.make_order(tz.now() - timedelta(minutes=1))
+            self.assertEqual(estimate_from_prep_times([2]), empty + 2)
+
+    def test_order_without_start_time_still_counts(self):
+        from .views import estimate_from_prep_times
+        with mock.patch('orders.ml.predict_ready_minutes', return_value=None):
+            empty = estimate_from_prep_times([2])
+            self.make_order(None)
+            self.assertEqual(estimate_from_prep_times([2]), empty + 2)
+
+
 class MenuFromDatabaseTests(TestCase):
     """SF-01/02: the storefront reads the menu staff manage in the admin panel."""
 
@@ -613,12 +641,50 @@ class MenuFromDatabaseTests(TestCase):
         for name in ('Burrito', 'Kebab', 'Rice Bowl', 'Fries', 'Iced Lemon Tea'):
             self.assertContains(response, name)
 
-    def test_new_dish_created_by_staff_appears_and_sold_out_dish_disappears(self):
+    def test_new_dish_created_by_staff_appears_and_sold_out_dish_is_greyed_out(self):
         Dish.objects.create(name='Quesadilla', base_price='7.00', prep_time_minutes=3)
-        Dish.objects.filter(name='Nachos').update(is_available=False)
+        nachos = Dish.objects.get(name='Nachos')
+        nachos.is_available = False
+        nachos.save()
         response = self.client.get(reverse('menu'))
         self.assertContains(response, 'Quesadilla')
-        self.assertNotContains(response, 'Nachos')
+        self.assertContains(response, 'Nachos')
+        self.assertContains(response, 'Sold out')
+        self.assertNotContains(response, reverse('customise', args=[nachos.pk]))
+
+    def test_dish_is_sold_out_when_every_option_of_a_required_group_is(self):
+        Option.objects.filter(group__dish_id=2, group__name='Bread').update(is_available=False)
+        response = self.client.get(reverse('menu'))
+        self.assertContains(response, 'Kebab')
+        self.assertNotContains(response, reverse('customise', args=[2]))
+        self.assertContains(response, 'Sold out')
+        posted = self.client.post(reverse('customise', args=[2]), {'Meat': 'Chicken'})
+        self.assertContains(posted, 'Kebab is sold out right now')
+        self.assertEqual(self.client.session.get('cart', []), [])
+
+    def test_one_wrap_left_keeps_the_dish_orderable(self):
+        Option.objects.filter(group__dish_id=2, group__name='Bread', name='Pita').update(is_available=False)
+        self.assertContains(self.client.get(reverse('menu')), reverse('customise', args=[2]))
+
+    def test_optional_group_sold_out_does_not_block_the_dish(self):
+        Option.objects.filter(group__dish_id=2, group__name='Sauce').update(is_available=False)
+        self.assertContains(self.client.get(reverse('menu')), reverse('customise', args=[2]))
+
+    def test_sold_out_dishes_are_listed_after_available_ones(self):
+        Dish.objects.filter(name='Burrito').update(is_available=False)
+        mains = dict(self.client.get(reverse('menu')).context['sections'])['Main']
+        self.assertEqual([d.name for d in mains][-1], 'Burrito')
+
+    def test_extra_portion_text_only_when_group_allows_extras(self):
+        page = self.client.get(reverse('customise', args=[2])).content.decode()
+        bread = page.split('data-name="Bread"')[1].split('data-name="Meat"')[0]
+        meat = page.split('data-name="Meat"')[1].split('data-name="Fillings"')[0]
+        self.assertIn('Choose 1.', bread)
+        self.assertNotIn('extra portions are charged', bread)
+        self.assertIn('extra portions are charged', meat)
+        sauce = page.split('data-name="Sauce"')[1]
+        self.assertIn('Choose up to 2.', sauce)
+        self.assertNotIn('extra portions are charged', sauce)
 
     def test_sold_out_dish_cannot_be_added(self):
         Dish.objects.filter(pk=2).update(is_available=False)
@@ -626,11 +692,14 @@ class MenuFromDatabaseTests(TestCase):
         self.assertContains(response, 'Kebab is sold out right now')
         self.assertEqual(self.client.session.get('cart', []), [])
 
-    def test_sold_out_option_is_hidden_and_rejected(self):
+    def test_sold_out_option_is_greyed_out_and_rejected(self):
         lamb = self.option(2, 'Meat', 'Lamb')
         lamb.is_available = False
         lamb.save()
         page = self.client.get(reverse('customise', args=[2]))
+        self.assertContains(page, 'Lamb')
+        self.assertContains(page, 'option-sold-out')
+        self.assertContains(page, 'badge text-bg-secondary">Sold out')
         self.assertNotContains(page, f'name="opt-{lamb.pk}"')
         response = self.client.post(reverse('customise', args=[2]), {'Bread': 'Pita', f'opt-{lamb.pk}': 1})
         self.assertContains(response, 'Lamb is sold out.')
@@ -791,6 +860,14 @@ class MenuFromDatabaseTests(TestCase):
         self.assertRedirects(self.client.get(reverse('checkout')), reverse('cart'))
         self.client.post(reverse('payment'))
         self.assertEqual(Order.objects.count(), 0)
+
+    def test_item_sold_out_when_required_group_runs_out_blocks_checkout(self):
+        self.client.post(reverse('guest_start'), {'phone': '91234567'})
+        self.client.post(reverse('customise', args=[2]), {'Bread': 'Pita', 'Meat': 'Lamb'})
+        Option.objects.filter(group__dish_id=2, group__name='Bread').update(is_available=False)
+        cart = self.client.get(reverse('cart'))
+        self.assertContains(cart, 'Kebab is sold out.')
+        self.assertFalse(cart.context['has_items_to_order'])
 
     def test_order_saves_extra_charges_and_portions(self):
         self.client.post(reverse('guest_start'), {'phone': '91234567'})
@@ -1087,7 +1164,7 @@ class ReviewTests(TestCase):
         response = self.client.post(self.url, {'rating': 4, 'comment': '  Tasty, a bit slow.  '})
         self.assertRedirects(response, self.url, fetch_redirect_response=False)
         review = Review.objects.get(order=self.order)
-        self.assertEqual((review.rating, review.comment, review.is_visible), (4, 'Tasty, a bit slow.', True))
+        self.assertEqual((review.rating, review.comment), (4, 'Tasty, a bit slow.'))
         page = self.client.get(self.url)
         self.assertContains(page, 'Thank you for your review!')
         self.assertContains(page, '\u2605\u2605\u2605\u2605\u2606')

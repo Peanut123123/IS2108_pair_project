@@ -75,6 +75,21 @@ class LoginLogoutProfileTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertFalse(response.wsgi_request.user.is_authenticated)
 
+    def test_deactivated_account_is_told_so(self):
+        User.objects.filter(username='jia21').update(is_active=False)
+        response = self.client.post(reverse('accounts:login'),
+                                    {'username': 'jia21', 'password': VALID['password1']})
+        self.assertContains(response, 'This account has been deactivated')
+        self.assertNotContains(response, 'Please enter a correct username')
+        self.assertFalse(response.wsgi_request.user.is_authenticated)
+
+    def test_deactivated_account_with_wrong_password_gets_generic_error(self):
+        User.objects.filter(username='jia21').update(is_active=False)
+        response = self.client.post(reverse('accounts:login'),
+                                    {'username': 'jia21', 'password': 'wrong'})
+        self.assertNotContains(response, 'deactivated')
+        self.assertContains(response, 'Please enter a correct username')
+
     def test_profile_needs_login(self):
         response = self.client.get(reverse('accounts:profile'))
         self.assertRedirects(response, f"{reverse('accounts:login')}?next={reverse('accounts:profile')}")

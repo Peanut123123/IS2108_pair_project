@@ -167,15 +167,6 @@ def review_list(request):
 
 
 @manager_required
-@require_POST
-def review_toggle_visible(request, pk):
-    review = get_object_or_404(Review, pk=pk)
-    review.is_visible = not review.is_visible
-    review.save(update_fields=["is_visible"])
-    return redirect("adminpanel:review_list")
-
-
-@manager_required
 def support_list(request):
     status = request.GET.get("status", "pending")
     support_requests = SupportRequest.objects.select_related("order", "item")

@@ -5,13 +5,14 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.forms import modelformset_factory
 
+from accounts.forms import DeactivatedMessageMixin
 from orders.models import SupportRequest
 
 from .models import OpeningHours
 from .roles import ROLE_CHOICES
 
 
-class StaffLoginForm(AuthenticationForm):
+class StaffLoginForm(DeactivatedMessageMixin, AuthenticationForm):
     def confirm_login_allowed(self, user):
         super().confirm_login_allowed(user)
         if not user.is_staff:

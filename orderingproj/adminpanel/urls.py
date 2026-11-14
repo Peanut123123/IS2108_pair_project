@@ -25,7 +25,6 @@ urlpatterns = [
     path('orders/<int:pk>/cancel/', views.order_cancel, name='order_cancel'),
     path('orders/<int:pk>/refund/', views.order_refund, name='order_refund'),
     path('reviews/', views.review_list, name='review_list'),
-    path('reviews/<int:pk>/toggle/', views.review_toggle_visible, name='review_toggle_visible'),
     path('support/', views.support_list, name='support_list'),
     path('support/<int:pk>/', views.support_detail, name='support_detail'),
     path('accuracy/', views.prediction_accuracy, name='prediction_accuracy'),

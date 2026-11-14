@@ -51,7 +51,24 @@ class RegisterForm(BootstrapMixin, UserCreationForm):
         return user
 
 
-class LoginForm(BootstrapMixin, AuthenticationForm):
+class DeactivatedMessageMixin:
+    """Tell a deactivated user so, instead of the generic "wrong username or
+    password" error. Only shown when the password is right, so the message
+    never reveals whether an account exists."""
+
+    def get_invalid_login_error(self):
+        username = self.cleaned_data.get('username')
+        password = self.cleaned_data.get('password')
+        user = User.objects.filter(username=username).first() if username else None
+        if user is not None and not user.is_active and password and user.check_password(password):
+            return forms.ValidationError(
+                'This account has been deactivated. Please contact the outlet.',
+                code='deactivated',
+            )
+        return super().get_invalid_login_error()
+
+
+class LoginForm(DeactivatedMessageMixin, BootstrapMixin, AuthenticationForm):
     pass
 
 
