@@ -99,7 +99,9 @@ a { text-decoration-skip-ink: none; }
 .landing { min-height: 100vh; display: grid; place-items: center; padding: 32px 20px; background: var(--paper); color: var(--ink);
   font: 400 16px/1.5 var(--font); -webkit-font-smoothing: antialiased; text-align: center; }
 .landing-inner { width: 100%; max-width: 460px; }
-.landing img { display: block; width: 100%; height: auto; margin: 0 auto 8px; }
+/* Wider than the button column (the logo is the page's focal point), centred, and it scales with the window. */
+.landing img { display: block; width: min(560px, calc(100vw - 40px)); max-width: none; height: auto;
+  margin: 0 0 4px 50%; transform: translateX(-50%); }
 .landing .wait { margin: 0 0 6px; font-size: 22px; font-weight: 800; letter-spacing: -0.015em; font-variant-numeric: tabular-nums; }
 .landing .welcome { margin: 0 0 22px; color: var(--ink-3); }
 .cta, .cta-quiet {

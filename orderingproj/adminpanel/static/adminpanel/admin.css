@@ -192,7 +192,7 @@ button.danger:hover { background: var(--red-dark); border-color: var(--red-dark)
 /* Staff login */
 .login-page { display: grid; place-items: center; min-height: 100vh; padding: 24px; background: var(--counter); }
 .login-card { width: 100%; max-width: 400px; padding: 28px 28px 24px; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius-card); }
-.login-card img { display: block; width: 190px; max-width: 70%; margin: 0 0 20px -6px; }
+.login-card img { display: block; width: 220px; max-width: 80%; margin: 0 0 14px -5px; }
 .login-card h1 { font-size: 28px; }
 .login-card form p { max-width: none; }
 
