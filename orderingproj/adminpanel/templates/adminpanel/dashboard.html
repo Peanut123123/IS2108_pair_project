@@ -16,6 +16,7 @@
       <a class="tile" href="{% url 'adminpanel:support_list' %}">Support requests{% if pending_support %} ({{ pending_support }} pending){% endif %}<small>Reply to customers</small></a>
       <a class="tile" href="{% url 'adminpanel:sales_report' %}">Sales reports<small>Revenue, days and top dishes</small></a>
       <a class="tile" href="{% url 'adminpanel:prediction_accuracy' %}">Prediction accuracy<small>Estimated against actual ready times</small></a>
+      <a class="tile" href="{% url 'adminpanel:ml_models' %}">Models<small>Retrain from real orders</small></a>
       <a class="tile" href="{% url 'adminpanel:opening_hours' %}">Opening hours<small>When customers can pick up</small></a>
       <a class="tile" href="{% url 'adminpanel:staff_list' %}">Staff accounts<small>Roles and access</small></a>
     {% endif %}

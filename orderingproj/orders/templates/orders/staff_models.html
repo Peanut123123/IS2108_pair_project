@@ -1,0 +1,36 @@
+{% extends "adminpanel/base.html" %}
+{% block title %}Models{% endblock %}
+
+{% block content %}
+  <h1>Machine learning models</h1>
+  <p>The models were first trained on synthetic data in the notebooks. Once the shop has real orders,
+     retrain them here so they learn from what customers actually order and how long orders really take,
+     including any menu changes. Cancelled orders are never used.</p>
+
+  {% for card in cards %}
+    <section>
+      <h2>{{ card.title }}</h2>
+      <p>Using: <strong>{% if card.retrained %}retrained on {{ card.bundle.trained_on }}{% if card.bundle.trained_at %} ({{ card.bundle.trained_at|date:"d M Y H:i" }}){% endif %}{% else %}original model from the notebook (synthetic data){% endif %}</strong></p>
+      {% if card.key == 'm3' and card.bundle.test_mae_minutes is not None %}
+        <p>Test error: {{ card.bundle.test_mae_minutes }} min on average</p>
+      {% elif card.key == 'm1' and card.bundle.test_accuracy is not None %}
+        <p>Test accuracy: {% widthratio card.bundle.test_accuracy 1 100 %}%{% if card.bundle.dishes %} · can recommend: {{ card.bundle.dishes|join:", " }}{% endif %}</p>
+      {% endif %}
+      <p>{% if card.key == 'm3' %}Completed "as soon as possible" orders{% else %}Mains ordered by logged-in customers (today's menu){% endif %}
+         available for training: <strong>{{ card.usable }}</strong>{% if not card.enough %} (at least {{ min_rows }} needed){% endif %}</p>
+
+      <form method="post" style="display:inline">
+        {% csrf_token %}
+        <input type="hidden" name="model" value="{{ card.key }}">
+        <button type="submit" name="action" value="retrain"{% if not card.enough %} disabled{% endif %}>Retrain from real orders</button>
+      </form>
+      {% if card.retrained %}
+        <form method="post" style="display:inline">
+          {% csrf_token %}
+          <input type="hidden" name="model" value="{{ card.key }}">
+          <button type="submit" name="action" value="reset" class="quiet">Go back to the original model</button>
+        </form>
+      {% endif %}
+    </section>
+  {% endfor %}
+{% endblock %}

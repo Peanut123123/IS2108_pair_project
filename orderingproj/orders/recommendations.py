@@ -25,6 +25,9 @@ from .models import OrderItem
 logger = logging.getLogger(__name__)
 
 MODEL_PATH = Path(settings.BASE_DIR).parent / 'ml' / 'models' / 'm1_preferred_dish.joblib'
+# Written by the staff "Retrain from real orders" button (orders/retrain.py).
+# Not in git: each laptop's database has its own orders.
+RETRAINED_PATH = MODEL_PATH.with_name('m1_preferred_dish_retrained.joblib')
 HISTORY_MIN_ORDERS = 3
 
 _bundle = None
@@ -37,11 +40,22 @@ def load_model():
     if _bundle is None and not _load_failed:
         try:
             import joblib
-            _bundle = joblib.load(MODEL_PATH)
+            _bundle = joblib.load(active_path())
         except Exception:
             _load_failed = True
-            logger.warning('Preferred-dish model could not be loaded from %s.', MODEL_PATH)
+            logger.warning('Preferred-dish model could not be loaded from %s.', active_path())
     return _bundle
+
+
+def active_path():
+    """The retrained model if a manager has made one, otherwise the original."""
+    return RETRAINED_PATH if RETRAINED_PATH.exists() else MODEL_PATH
+
+
+def reload_model():
+    """Forget the cached model so the next prediction loads the current file."""
+    global _bundle, _load_failed
+    _bundle, _load_failed = None, False
 
 
 def build_features(age, employment_status, employment_values):
