@@ -14,7 +14,7 @@ from django.utils import timezone
 
 logger = logging.getLogger(__name__)
 
-MODEL_PATH = Path(settings.BASE_DIR).parent / 'ml' / 'models' / 'm3_ready_time.joblib'
+MODEL_PATH = Path(settings.BASE_DIR) / 'ml' / 'models' / 'm3_ready_time.joblib'
 # Written by the staff "Retrain from real orders" button (orders/retrain.py).
 # Not in git: each laptop's database has its own orders.
 RETRAINED_PATH = MODEL_PATH.with_name('m3_ready_time_retrained.joblib')

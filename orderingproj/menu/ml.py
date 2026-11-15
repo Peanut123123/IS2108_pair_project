@@ -16,7 +16,7 @@ from .models import Dish
 
 logger = logging.getLogger(__name__)
 
-RULES_PATH = Path(settings.BASE_DIR).parent / 'ml' / 'models' / 'm2_addon_rules.joblib'
+RULES_PATH = Path(settings.BASE_DIR) / 'ml' / 'models' / 'm2_addon_rules.joblib'
 
 _rules = None
 _load_failed = False
