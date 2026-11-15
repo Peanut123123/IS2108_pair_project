@@ -24,7 +24,7 @@ from .models import OrderItem
 
 logger = logging.getLogger(__name__)
 
-MODEL_PATH = Path(settings.BASE_DIR).parent / 'ml' / 'models' / 'm1_preferred_dish.joblib'
+MODEL_PATH = Path(settings.BASE_DIR) / 'ml' / 'models' / 'm1_preferred_dish.joblib'
 # Written by the staff "Retrain from real orders" button (orders/retrain.py).
 # Not in git: each laptop's database has its own orders.
 RETRAINED_PATH = MODEL_PATH.with_name('m1_preferred_dish_retrained.joblib')

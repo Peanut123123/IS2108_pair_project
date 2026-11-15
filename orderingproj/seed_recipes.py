@@ -1,6 +1,6 @@
 """One-off: create the missing ingredients and attach recipes to every option.
 
-Run from the orderingproj folder:   python manage.py shell < ../seed_recipes.py
+Run from the orderingproj folder:   python manage.py shell < seed_recipes.py
 Safe to run twice (it updates quantities instead of duplicating). It never changes stock levels.
 """
 from decimal import Decimal

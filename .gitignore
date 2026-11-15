@@ -221,4 +221,4 @@ __marimo__/
 
 local_outputs/
 
-ml/models/*_retrained.joblib
+orderingproj/ml/models/*_retrained.joblib
